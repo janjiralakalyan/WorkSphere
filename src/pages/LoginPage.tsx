@@ -74,10 +74,96 @@ export function LoginPage() {
         backgroundSize: '26px 26px',
       }}
     >
-      {/* Subtle 2-Color Torch Glow */}
+      {/* Light Yellow (#FDDE81) Curved Edge Waves & Glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute left-1/4 top-1/3 h-72 w-72 rounded-full bg-[#FEFEFE]/10 blur-3xl" />
-        <div className="absolute right-10 bottom-10 h-64 w-64 rounded-full bg-[#FEFEFE]/8 blur-3xl" />
+        <div className="absolute right-10 bottom-10 h-64 w-64 rounded-full bg-[#FDDE81]/10 blur-3xl" />
+
+        {/* Top-Left Curved Wave */}
+        <svg
+          viewBox="0 0 360 220"
+          fill="none"
+          className="absolute left-0 top-0 h-36 w-56 sm:h-48 sm:w-80 lg:h-56 lg:w-96"
+        >
+          <path
+            d="M0 0H320C240 28 210 92 128 128C68 154 28 182 0 216V0Z"
+            fill="#FDDE81"
+            fillOpacity="0.12"
+          />
+          <path
+            d="M0 0H240C178 24 146 72 86 102C42 124 18 148 0 172V0Z"
+            fill="#FDDE81"
+            fillOpacity="0.16"
+          />
+          <path
+            d="M340 0C256 32 222 104 134 142C72 169 30 194 0 220"
+            stroke="#FDDE81"
+            strokeOpacity="0.45"
+            strokeWidth="1.5"
+          />
+        </svg>
+
+        {/* Bottom-Left Curved Wave */}
+        <svg
+          viewBox="0 0 380 220"
+          fill="none"
+          className="hidden sm:block absolute left-0 bottom-0 h-44 w-72 lg:h-56 lg:w-96"
+        >
+          <path
+            d="M0 220H340C258 190 218 134 132 104C68 82 26 48 0 8V220Z"
+            fill="#FDDE81"
+            fillOpacity="0.1"
+          />
+          <path
+            d="M366 220C274 184 226 122 134 90C68 67 26 34 0 0"
+            stroke="#FDDE81"
+            strokeOpacity="0.38"
+            strokeWidth="1.5"
+          />
+        </svg>
+
+        {/* Top-Right Curved Wave */}
+        <svg
+          viewBox="0 0 340 220"
+          fill="none"
+          className="absolute right-0 top-0 h-32 w-52 sm:h-44 sm:w-72 lg:h-52 lg:w-88"
+        >
+          <path
+            d="M340 0H34C106 30 144 88 220 122C276 147 314 176 340 210V0Z"
+            fill="#FDDE81"
+            fillOpacity="0.11"
+          />
+          <path
+            d="M16 0C98 34 138 96 218 132C276 158 314 186 340 218"
+            stroke="#FDDE81"
+            strokeOpacity="0.4"
+            strokeWidth="1.5"
+          />
+        </svg>
+
+        {/* Bottom-Right Curved Wave */}
+        <svg
+          viewBox="0 0 360 220"
+          fill="none"
+          className="absolute right-0 bottom-0 h-36 w-56 sm:h-48 sm:w-80 lg:h-56 lg:w-96"
+        >
+          <path
+            d="M360 220H32C112 188 152 128 234 94C292 70 330 40 360 4V220Z"
+            fill="#FDDE81"
+            fillOpacity="0.14"
+          />
+          <path
+            d="M360 220H116C178 192 214 146 276 118C316 100 342 74 360 48V220Z"
+            fill="#FDDE81"
+            fillOpacity="0.16"
+          />
+          <path
+            d="M12 220C102 182 146 118 234 82C294 57 332 28 360 0"
+            stroke="#FDDE81"
+            strokeOpacity="0.45"
+            strokeWidth="1.5"
+          />
+        </svg>
       </div>
 
       {/* Left Showcase Column (Desktop) */}
