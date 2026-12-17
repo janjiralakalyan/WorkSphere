@@ -5,23 +5,24 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   AlertCircle,
+  ArrowRight,
+  BadgeCheck,
   Database,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
+  Mail,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
   User,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { APP_NAME, APP_TAGLINE, FOOTER_ATTRIBUTION, PARENT_BRAND } from '@/constants/app';
 import { Button } from '@/components/ui/Button';
-import { Input, Label } from '@/components/ui/Input';
 import { LottiePlayer } from '@/components/ui/LottiePlayer';
-import forgeTorchLottie from '@/assets/forge-torch-lottie.json';
-import workspaceForgeLottie from '@/assets/workspace-forge-lottie.json';
+import forgeNetworkLottie from '@/assets/forge-network-lottie.json';
 
 const loginSchema = z.object({
   identifier: z.string().trim().min(2, 'Enter your work email or Employee ID (e.g. MD-001)'),
@@ -34,6 +35,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [loginMode, setLoginMode] = useState<'id' | 'email'>('id');
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -65,92 +67,125 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] grid lg:grid-cols-2 bg-[#010B1C] text-[#FEFEFE] overflow-hidden">
-      {/* Left Side Showcase Space — Concept-Matching Lottie Animation & Brand Story */}
-      <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-[#010B1C] via-[#011E39] to-[#010B1C] border-r border-[#FCA622]/15 p-10 xl:p-12 relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#FCA622]/14 blur-3xl" />
-        <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-[#FBCC74]/10 blur-3xl" />
+    <div
+      className="relative min-h-[100dvh] grid lg:grid-cols-12 bg-[#010B1C] text-[#FEFEFE] overflow-hidden"
+      style={{
+        backgroundImage:
+          'radial-gradient(rgba(251, 204, 116, 0.08) 1px, transparent 1px)',
+        backgroundSize: '26px 26px',
+      }}
+    >
+      {/* Ambient Torchlight Glows */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -left-24 top-1/4 h-[460px] w-[460px] rounded-full bg-[#011E39]/90 blur-3xl" />
+        <div className="absolute left-1/4 top-1/3 h-64 w-64 rounded-full bg-[#FCA622]/12 blur-3xl" />
+        <div className="absolute right-0 bottom-0 h-80 w-80 rounded-full bg-[#011E39]/80 blur-3xl" />
+      </div>
 
-        {/* Top Logo Header */}
-        <div className="relative z-10 flex items-center gap-3.5">
-          <div className="relative flex h-14 w-14 items-center justify-center">
-            <LottiePlayer animationData={forgeTorchLottie} className="absolute -inset-2 h-18 w-18" />
-            <div className="relative z-10 flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-[#FCA622]/40 bg-[#010B1C] shadow-lg shadow-[#FCA622]/20">
-              <img src="/student-forge-logo.png" alt={PARENT_BRAND} className="h-full w-full object-cover" />
+      {/* Left Showcase Column (Desktop) */}
+      <section className="hidden lg:flex lg:col-span-7 relative z-10 flex-col justify-between p-10 xl:p-14 border-r border-white/8">
+        {/* Top Wordmark */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/student-forge-logo.png"
+              alt={PARENT_BRAND}
+              className="h-11 w-11 rounded-xl object-cover ring-1 ring-[#FCA622]/35 shadow-lg shadow-[#FCA622]/10"
+            />
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-bold tracking-tight text-[#FEFEFE]">{APP_NAME}</span>
+                <span className="rounded-full border border-[#FCA622]/30 bg-[#FCA622]/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FBCC74]">
+                  {PARENT_BRAND}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">A Branch of {PARENT_BRAND}</p>
             </div>
           </div>
-          <div>
-            <span className="text-xl font-bold tracking-tight text-[#FEFEFE]">{APP_NAME}</span>
-            <p className="text-xs font-medium text-[#FBCC74]">A Branch of {PARENT_BRAND}</p>
+
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#011E39]/80 px-3 py-1 text-[11px] text-slate-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#16A36A] animate-pulse" />
+            IST Real-Time Sync
           </div>
         </div>
 
-        {/* Center Concept-Matching Lottie Visual + Brand Copy */}
-        <div className="relative z-10 my-auto max-w-lg space-y-6">
-          <div className="rounded-3xl border border-[#FCA622]/20 bg-[#010B1C]/65 p-5 shadow-2xl shadow-black/40 backdrop-blur-sm">
-            <div className="flex items-center justify-between px-2 pb-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA622]/30 bg-[#011E39] px-2.5 py-1 text-[11px] font-semibold text-[#FBCC74]">
-                <TrendingUp className="h-3.5 w-3.5 text-[#FCA622]" />
-                Live Program Growth &amp; Outreach
+        {/* Centerpiece: Lottie Orbital Torch + Student Forge Emblem + Concept Copy */}
+        <div className="my-auto flex flex-col items-start max-w-xl space-y-6">
+          <div className="relative flex w-full items-center justify-center py-2">
+            <div className="relative flex h-68 w-full max-w-[420px] items-center justify-center">
+              <LottiePlayer
+                animationData={forgeNetworkLottie}
+                className="h-full w-full"
+              />
+              {/* Seamless Logo Floating at Orbit Center */}
+              <div className="pointer-events-none absolute flex h-24 w-24 items-center justify-center rounded-full bg-[#010B1C] p-1 ring-1 ring-[#FCA622]/45 shadow-[0_0_40px_rgba(252,166,34,0.28)]">
+                <img
+                  src="/student-forge-logo.png"
+                  alt={PARENT_BRAND}
+                  className="h-full w-full rounded-full object-cover"
+                />
               </div>
-              <span className="text-[11px] font-medium text-slate-300">IST Real-Time</span>
             </div>
-            <LottiePlayer
-              animationData={workspaceForgeLottie}
-              className="w-full h-56 mx-auto"
-            />
           </div>
 
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#FCA622]/30 bg-[#FCA622]/10 px-3 py-1 text-xs text-[#FDDE81]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA622]/25 bg-[#011E39]/85 px-3 py-1 text-xs font-medium text-[#FDDE81]">
               <Sparkles className="h-3.5 w-3.5 text-[#FCA622]" />
-              Guided Growth • Target Tracking • Team Velocity
-            </div>
-            <h1 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight text-[#FEFEFE]">
               {APP_TAGLINE}
+            </div>
+            <h1 className="text-4xl xl:text-[42px] font-extrabold leading-[1.12] tracking-tight text-[#FEFEFE]">
+              Lead every team.{' '}
+              <span className="bg-gradient-to-r from-[#FDDE81] via-[#FCA622] to-[#E9982F] bg-clip-text text-transparent">
+                Light every target.
+              </span>
             </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Run workshops, bootcamps, campus drives, and multi-team outreach from one command center built for {PARENT_BRAND}.
+            <p className="text-sm text-slate-300 leading-relaxed max-w-lg">
+              Coordinate workshops, campus outreach, student registrations, daily work reports, and live team velocity inside one unified {PARENT_BRAND} command center.
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-xl border border-white/10 bg-[#182A3A]/60 p-3.5">
-              <p className="text-xs text-[#FBCC74]">Programs</p>
-              <p className="mt-1 text-sm font-semibold text-[#FEFEFE]">Target-Driven</p>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-[#182A3A]/60 p-3.5">
-              <p className="text-xs text-[#FBCC74]">Daily Reports</p>
-              <p className="mt-1 text-sm font-semibold text-[#FEFEFE]">1-Min Submit</p>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-[#182A3A]/60 p-3.5">
-              <p className="text-xs text-[#FBCC74]">Security</p>
-              <p className="mt-1 text-sm font-semibold text-[#FEFEFE]">Supabase RLS</p>
-            </div>
+          <div className="grid grid-cols-3 gap-3 w-full pt-1">
+            {[
+              { title: 'Target-Driven', desc: 'Program & team goals' },
+              { title: '1-Min Reports', desc: 'Daily outreach proof' },
+              { title: 'Verified Data', desc: 'Row-level security' },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="rounded-2xl border border-white/10 bg-[#011E39]/55 px-4 py-3 backdrop-blur-sm"
+              >
+                <p className="text-xs font-semibold text-[#FBCC74]">{item.title}</p>
+                <p className="mt-0.5 text-[11px] text-slate-300">{item.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
 
         {/* Left Footer */}
-        <div className="relative z-10 text-xs text-slate-300">
-          <span className="font-semibold text-[#FBCC74]">{FOOTER_ATTRIBUTION}</span> • Timezone: Asia/Kolkata (IST)
+        <div className="flex items-center justify-between text-xs text-slate-400">
+          <span className="font-medium text-[#FBCC74]">{FOOTER_ATTRIBUTION}</span>
+          <span>Asia/Kolkata (IST)</span>
         </div>
-      </div>
+      </section>
 
-      {/* Right Side — Login Card on Logo Background */}
-      <div className="relative flex flex-col items-center justify-between px-4 py-6 sm:p-10 bg-[#010B1C]">
-        <div className="pointer-events-none absolute right-0 top-1/4 h-72 w-72 rounded-full bg-[#FCA622]/8 blur-3xl" aria-hidden="true" />
+      {/* Right Login Column */}
+      <section className="lg:col-span-5 relative z-10 flex flex-col items-center justify-between px-4 py-6 sm:p-10">
         <div className="hidden lg:block" />
 
-        <div className="relative z-10 w-full max-w-md space-y-5 my-auto">
-          {/* Mobile Brand Header + Lottie Torch */}
-          <div className="lg:hidden flex flex-col items-center text-center mb-2">
-            <div className="relative flex h-24 w-24 items-center justify-center">
-              <LottiePlayer animationData={forgeTorchLottie} className="absolute inset-0 h-full w-full" />
-              <div className="relative z-10 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-[#FCA622]/40 bg-[#010B1C] shadow-lg shadow-[#FCA622]/20">
-                <img src="/student-forge-logo.png" alt={PARENT_BRAND} className="h-full w-full object-cover" />
+        <div className="w-full max-w-[420px] space-y-5 my-auto">
+          {/* Mobile Hero Header with Lottie Orbit */}
+          <div className="lg:hidden flex flex-col items-center text-center">
+            <div className="relative flex h-32 w-44 items-center justify-center">
+              <LottiePlayer animationData={forgeNetworkLottie} className="h-full w-full" />
+              <div className="pointer-events-none absolute flex h-16 w-16 items-center justify-center rounded-full bg-[#010B1C] p-0.5 ring-1 ring-[#FCA622]/45 shadow-[0_0_28px_rgba(252,166,34,0.28)]">
+                <img
+                  src="/student-forge-logo.png"
+                  alt={PARENT_BRAND}
+                  className="h-full w-full rounded-full object-cover"
+                />
               </div>
             </div>
-            <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#FCA622]/30 bg-[#011E39] px-2.5 py-0.5 text-[10px] font-semibold text-[#FBCC74]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#FCA622]/30 bg-[#011E39] px-2.5 py-0.5 text-[10px] font-semibold text-[#FBCC74]">
               <Sparkles className="h-3 w-3 text-[#FCA622]" />
               A Branch of {PARENT_BRAND}
             </span>
@@ -171,43 +206,81 @@ export function LoginPage() {
             </div>
           )}
 
-          {/* Right-Aligned Login Card */}
-          <div className="overflow-hidden rounded-2xl border border-[#FCA622]/25 bg-[#FEFEFE] text-[#010B1C] shadow-2xl shadow-black/50">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#011E39] via-[#FCA622] to-[#E9982F]" />
+          {/* Frosted Midnight-Navy Glass Login Card */}
+          <div className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#05172E]/85 backdrop-blur-2xl shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
+            <div className="h-1 w-full bg-gradient-to-r from-transparent via-[#FCA622] to-transparent opacity-80" />
 
-            <div className="p-5 sm:p-7">
-              <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4 sm:space-y-5" noValidate>
+            <div className="p-6 sm:p-8 space-y-5">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-lg sm:text-xl font-bold text-[#010B1C]">Sign in to {APP_NAME}</h2>
-                  <p className="mt-1 text-xs text-[#64748B]">
-                    Use your company email or Employee ID (e.g.{' '}
-                    <span className="font-mono font-semibold text-[#011E39]">MD-001</span>)
+                  <h2 className="text-xl font-bold tracking-tight text-[#FEFEFE]">Welcome back</h2>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Sign in to access your {APP_NAME} dashboard
                   </p>
                 </div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#FCA622]/25 bg-[#010B1C] text-[#FCA622]">
+                  <KeyRound className="h-4 w-4" />
+                </div>
+              </div>
 
-                {authError && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
-                  >
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#EF4444]" />
-                    <span>{authError}</span>
-                  </div>
-                )}
+              {/* Login Mode Switcher */}
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#010B1C]/80 p-1">
+                <button
+                  type="button"
+                  onClick={() => setLoginMode('id')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
+                    loginMode === 'id'
+                      ? 'bg-[#011E39] text-[#FBCC74] ring-1 ring-[#FCA622]/35 shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  Employee ID
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLoginMode('email')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
+                    loginMode === 'email'
+                      ? 'bg-[#011E39] text-[#FBCC74] ring-1 ring-[#FCA622]/35 shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  Work Email
+                </button>
+              </div>
 
+              {authError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-xl border border-red-400/30 bg-red-500/12 px-3.5 py-2.5 text-xs text-red-200"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-400" />
+                  <span>{authError}</span>
+                </div>
+              )}
+
+              <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4" noValidate>
                 <div>
-                  <Label htmlFor="login-identifier">Email or Employee ID</Label>
+                  <label htmlFor="login-identifier" className="block text-xs font-medium text-slate-200 mb-1.5">
+                    {loginMode === 'id' ? 'Employee ID (or Email)' : 'Work Email (or Employee ID)'}
+                  </label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <Input
+                    {loginMode === 'id' ? (
+                      <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FBCC74]/75" />
+                    ) : (
+                      <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FBCC74]/75" />
+                    )}
+                    <input
                       id="login-identifier"
-                      type="text"
+                      type={loginMode === 'email' ? 'email' : 'text'}
                       autoComplete="username"
                       autoCapitalize="none"
                       autoCorrect="off"
                       spellCheck={false}
-                      placeholder="name@company.com or MD-001"
-                      className="pl-9 h-10.5"
+                      placeholder={loginMode === 'id' ? 'e.g. MD-001' : 'name@studentforge.com'}
+                      className="w-full h-11 rounded-xl border border-white/12 bg-[#010B1C]/85 pl-10 pr-3.5 text-sm text-[#FEFEFE] placeholder:text-slate-500 transition-all focus:border-[#FCA622] focus:outline-none focus:ring-2 focus:ring-[#FCA622]/20"
                       {...loginForm.register('identifier', {
                         onChange: () => {
                           if (authError) setAuthError(null);
@@ -216,25 +289,29 @@ export function LoginPage() {
                     />
                   </div>
                   {loginForm.formState.errors.identifier && (
-                    <p className="mt-1 text-xs text-[#EF4444]">{loginForm.formState.errors.identifier.message}</p>
+                    <p className="mt-1.5 text-xs text-red-400">{loginForm.formState.errors.identifier.message}</p>
                   )}
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <Label htmlFor="login-password" className="mb-0">Password</Label>
+                    <label htmlFor="login-password" className="block text-xs font-medium text-slate-200">
+                      Password
+                    </label>
                     {capsLockOn && (
-                      <span className="text-[11px] font-medium text-[#925400]">Caps Lock is ON</span>
+                      <span className="rounded bg-[#FCA622]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#FBCC74]">
+                        Caps Lock ON
+                      </span>
                     )}
                   </div>
                   <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <Input
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FBCC74]/75" />
+                    <input
                       id="login-password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
-                      placeholder="••••••••"
-                      className="pl-9 pr-10 h-10.5"
+                      placeholder="Enter your password"
+                      className="w-full h-11 rounded-xl border border-white/12 bg-[#010B1C]/85 pl-10 pr-11 text-sm text-[#FEFEFE] placeholder:text-slate-500 transition-all focus:border-[#FCA622] focus:outline-none focus:ring-2 focus:ring-[#FCA622]/20"
                       onKeyUp={(e) => setCapsLockOn(e.getModifierState('CapsLock'))}
                       {...loginForm.register('password', {
                         onChange: () => {
@@ -245,48 +322,49 @@ export function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-[#011E39] cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-white/8 hover:text-[#FBCC74] transition-colors cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {loginForm.formState.errors.password && (
-                    <p className="mt-1 text-xs text-[#EF4444]">{loginForm.formState.errors.password.message}</p>
+                    <p className="mt-1.5 text-xs text-red-400">{loginForm.formState.errors.password.message}</p>
                   )}
                 </div>
 
                 <Button
                   type="submit"
                   variant="accent"
-                  className="w-full h-11 text-sm"
+                  className="w-full h-11.5 rounded-xl text-sm font-bold shadow-lg shadow-[#FCA622]/20"
                   size="lg"
                   loading={submitting}
                   disabled={!isConfigured}
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
                 >
-                  Sign In to {APP_NAME}
+                  Sign In to Workspace
                 </Button>
               </form>
 
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-slate-100 pt-4 text-[11px] text-[#64748B]">
-                <span className="inline-flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-white/10 pt-4 text-[11px] text-slate-400">
+                <span className="inline-flex items-center gap-1 text-slate-300">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#16A36A]" />
-                  Supabase RLS Protected
+                  Encrypted Session
                 </span>
-                <span className="text-slate-300">•</span>
-                <span>Credentials issued by management</span>
+                <span className="text-slate-600">•</span>
+                <span>Access issued by Admin / Lead</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Mobile / Right Column Footer */}
-        <footer className="relative z-10 mt-6 text-center text-[11px] text-slate-300">
+        {/* Mobile / Right Footer */}
+        <footer className="relative z-10 mt-6 text-center text-[11px] text-slate-400">
           <span className="font-semibold text-[#FBCC74]">{FOOTER_ATTRIBUTION}</span>
-          <span className="mx-2 text-slate-500">•</span>
-          <span className="text-slate-400">IST Synced</span>
+          <span className="mx-2 text-slate-600">•</span>
+          <span>Asia/Kolkata (IST)</span>
         </footer>
-      </div>
+      </section>
     </div>
   );
 }
