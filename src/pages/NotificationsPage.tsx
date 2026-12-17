@@ -19,7 +19,7 @@ import { PageLoader } from '@/components/ui/LoadingState';
 export function NotificationsPage() {
   const { profile, isManagement } = useAuth();
   const { data: notifications = [], isLoading, error: notifError } = useNotifications();
-  const { data: workspace, isLoading: workspaceLoading } = useWorkspaceBundle();
+  const { data: workspace, isLoading: workspaceLoading, error: workspaceError } = useWorkspaceBundle();
   const invalidate = useInvalidateWorkspace();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -215,9 +215,12 @@ export function NotificationsPage() {
         </div>
       </div>
 
-      {notifError && (
+      {(notifError || workspaceError) && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-          Failed to load notifications: {notifError instanceof Error ? notifError.message : 'Unknown error'}
+          Failed to load notifications:{' '}
+          {(notifError || workspaceError) instanceof Error
+            ? (notifError || workspaceError)?.message
+            : 'Unknown error'}
         </div>
       )}
 
@@ -234,7 +237,7 @@ export function NotificationsPage() {
                 <div key={ann.id} className="rounded-xl border border-[#315CF5]/20 bg-[#315CF5]/5 p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-[#172033]">{ann.title}</span>
-                    <Badge tone="primary">{ann.audience_type}</Badge>
+                    <Badge tone="primary">{ann.audience_type || 'all'}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-slate-700">{ann.message}</p>
                   <p className="mt-1.5 text-[10px] text-[#64748B]">
@@ -295,7 +298,7 @@ export function NotificationsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   {!n.is_read && <span className="h-2 w-2 rounded-full bg-[#315CF5]" />}
                   <span className="text-sm font-semibold text-[#172033]">{n.title}</span>
-                  <Badge>{n.type.replace('_', ' ')}</Badge>
+                  <Badge>{(n.type || 'notification').replace(/_/g, ' ')}</Badge>
                 </div>
                 <p className="text-xs text-slate-600">{n.message}</p>
               </div>

@@ -24,11 +24,12 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useNotifications } from '@/hooks/useWorkspaceData';
+import { useNotifications, useNotificationsRealtime } from '@/hooks/useWorkspaceData';
 import { APP_NAME, MANAGEMENT_NAV, MEMBER_NAV, ROLE_LABELS } from '@/constants/app';
 import { formatDayAndFullDateIST } from '@/utils/ist';
 import { cn } from '@/utils/cn';
 import { Avatar } from '@/components/ui/Avatar';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { GlobalSearchModal } from '@/components/layout/GlobalSearchModal';
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -50,6 +51,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 
 export function AppLayout() {
   const { profile, isManagement, signOut } = useAuth();
+  useNotificationsRealtime();
   const { data: notifications = [] } = useNotifications();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -293,7 +295,9 @@ export function AppLayout() {
 
         {/* Page Body */}
         <main className="flex-1 p-3.5 sm:p-6 lg:p-7 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-8 max-w-[1440px] w-full mx-auto min-w-0">
-          <Outlet />
+          <ErrorBoundary key={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
 

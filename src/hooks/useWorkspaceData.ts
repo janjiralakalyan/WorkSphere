@@ -19,14 +19,15 @@ export function useWorkspaceBundle() {
   });
 }
 
-export function useNotifications() {
+export function useNotificationsRealtime() {
   const { user } = useAuth();
   const qc = useQueryClient();
 
   useEffect(() => {
     if (!isSupabaseConfigured || !user?.id) return;
+    const uniqueSuffix = Math.random().toString(36).slice(2, 10);
     const channel = supabase
-      .channel(`notifications-${user.id}`)
+      .channel(`notifications-${user.id}-${uniqueSuffix}`)
       .on(
         'postgres_changes',
         {
@@ -42,9 +43,13 @@ export function useNotifications() {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, [user?.id, qc]);
+}
+
+export function useNotifications() {
+  const { user } = useAuth();
 
   return useQuery({
     queryKey: ['notifications', user?.id],
