@@ -40,7 +40,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-[#F7F8FC]">
+    <div className="min-h-[100dvh] grid lg:grid-cols-2 bg-[#F7F8FC]">
       {/* Left Brand Panel */}
       <div className="hidden lg:flex flex-col justify-between bg-[#172033] text-white p-12 relative overflow-hidden">
         <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#315CF5]/20 blur-3xl" />
@@ -88,7 +88,7 @@ export function LoginPage() {
       </div>
 
       {/* Right Auth Panel — Login Only */}
-      <div className="flex flex-col items-center justify-center p-6 sm:p-10">
+      <div className="flex flex-col items-center justify-center p-4 sm:p-10">
         <div className="w-full max-w-md space-y-6">
           <div className="lg:hidden flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#315CF5] text-white">

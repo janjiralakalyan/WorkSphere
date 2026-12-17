@@ -155,12 +155,12 @@ export function AnalyticsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
           {isManagement && (
             <select
               value={analytics.focusMember.id}
               onChange={(e) => setSelectedMemberId(e.target.value)}
-              className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#172033]"
+              className="w-full sm:w-auto h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#172033]"
             >
               {data.profiles.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -169,7 +169,7 @@ export function AnalyticsPage() {
               ))}
             </select>
           )}
-          <div className="flex rounded-xl bg-white border border-slate-200 p-1 text-xs">
+          <div className="grid grid-cols-3 sm:flex rounded-xl bg-white border border-slate-200 p-1 text-xs w-full sm:w-auto">
             {(
               [
                 ['today', 'Today'],
@@ -193,7 +193,7 @@ export function AnalyticsPage() {
       </div>
 
       {/* Individual KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label={`${analytics.focusMember.full_name.split(' ')[0]}'s Verified Regs`}
           value={analytics.memberMetrics.completed}

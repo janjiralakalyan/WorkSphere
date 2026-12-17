@@ -500,7 +500,7 @@ export function MembersPage() {
         }
         toolbarExtra={
           <>
-            <Select className="w-40 h-9 text-xs" value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
+            <Select className="col-span-2 sm:col-span-1 w-full sm:w-40 h-9 text-xs" value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
               <option value="all">All Departments</option>
               {DEPARTMENTS.map((d) => (
                 <option key={d.name} value={d.name}>
@@ -508,19 +508,102 @@ export function MembersPage() {
                 </option>
               ))}
             </Select>
-            <Select className="w-36 h-9 text-xs" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+            <Select className="w-full sm:w-36 h-9 text-xs" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
               <option value="all">All Roles</option>
               <option value="admin">Admin</option>
               <option value="program_lead">Program Lead</option>
               <option value="member">Marketing Member</option>
             </Select>
-            <Select className="w-32 h-9 text-xs" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <Select className="w-full sm:w-32 h-9 text-xs" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="all">All Status</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </Select>
           </>
         }
+        mobileRender={(r) => {
+          const teamNames = data.teamMembers
+            .filter((tm) => tm.member_id === r.id)
+            .map((tm) => data.teams.find((t) => t.id === tm.team_id)?.name)
+            .filter(Boolean);
+          return (
+            <div className="space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Avatar name={r.full_name} avatarPath={r.avatar_url} size="sm" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#172033]">{r.full_name}</p>
+                    <p className="truncate text-xs text-[#64748B]">{r.email}</p>
+                  </div>
+                </div>
+                <Badge tone={getStatusBadgeTone(r.status)} dot>
+                  {r.status}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono font-semibold text-[#172033]">
+                  {r.employee_id || '—'}
+                </span>
+                <Badge tone="primary">{r.department || 'Marketing'}</Badge>
+                <Badge tone={r.role === 'admin' ? 'purple' : r.role === 'program_lead' ? 'primary' : 'default'}>
+                  {ROLE_LABELS[r.role]}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                <span className="truncate">
+                  {teamNames.length ? `Teams: ${teamNames.join(', ')}` : 'Unassigned'}
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    title="Activity Timeline"
+                    onClick={() => setHistoryMember(r)}
+                    className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Activity className="h-3.5 w-3.5" />
+                  </button>
+                  {(isAdmin || r.role === 'member') && (
+                    <>
+                      <button
+                        type="button"
+                        title="Edit Member"
+                        onClick={() => openEditMember(r)}
+                        className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Set / Reset Password"
+                        onClick={() => {
+                          setPasswordTarget(r);
+                          setNewPasswordInput(generateTempPassword());
+                        }}
+                        className="rounded-lg border border-slate-200 p-1.5 text-amber-600 hover:bg-amber-50 cursor-pointer"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                      </button>
+                      {r.id !== currentUser?.id && (
+                        <button
+                          type="button"
+                          title={r.status === 'active' ? 'Deactivate' : 'Reactivate'}
+                          onClick={() => setToggleTarget(r)}
+                          className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-red-50 hover:text-[#EF4444] cursor-pointer"
+                        >
+                          {r.status === 'active' ? (
+                            <UserX className="h-3.5 w-3.5" />
+                          ) : (
+                            <UserCheck className="h-3.5 w-3.5 text-[#16A36A]" />
+                          )}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        }}
         emptyState={
           <EmptyState
             icon={<UserCheck className="h-6 w-6" />}

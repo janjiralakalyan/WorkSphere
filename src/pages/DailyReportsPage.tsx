@@ -357,14 +357,14 @@ export function DailyReportsPage() {
 
       {/* Filters */}
       <Card>
-        <CardContent className="flex flex-wrap items-center gap-3 py-3.5">
+        <CardContent className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3 py-3.5">
           <Input
             type="date"
             value={filterDate}
             onChange={(e) => setFilterDate(e.target.value)}
-            className="w-40 h-9 text-xs"
+            className="w-full sm:w-40 h-9 text-xs"
           />
-          <Select className="w-44 h-9 text-xs" value={filterEvent} onChange={(e) => setFilterEvent(e.target.value)}>
+          <Select className="w-full sm:w-44 h-9 text-xs" value={filterEvent} onChange={(e) => setFilterEvent(e.target.value)}>
             <option value="all">All Programs</option>
             {data.events.map((ev) => (
               <option key={ev.id} value={ev.id}>
@@ -374,7 +374,7 @@ export function DailyReportsPage() {
           </Select>
           {isManagement && (
             <>
-              <Select className="w-36 h-9 text-xs" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
+              <Select className="w-full sm:w-36 h-9 text-xs" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
                 <option value="all">All Teams</option>
                 {data.teams.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -383,7 +383,7 @@ export function DailyReportsPage() {
                 ))}
               </Select>
               <Select
-                className="w-40 h-9 text-xs"
+                className="w-full sm:w-40 h-9 text-xs"
                 value={filterMember}
                 onChange={(e) => setFilterMember(e.target.value)}
               >
@@ -396,7 +396,7 @@ export function DailyReportsPage() {
               </Select>
             </>
           )}
-          <Select className="w-36 h-9 text-xs" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+          <Select className="w-full sm:w-36 h-9 text-xs" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
             <option value="all">All Status</option>
             <option value="draft">Draft</option>
             <option value="submitted">Submitted</option>
@@ -408,6 +408,7 @@ export function DailyReportsPage() {
             <Button
               size="xs"
               variant="ghost"
+              className="col-span-2 sm:col-span-1 justify-center"
               onClick={() => {
                 setFilterDate('');
                 setFilterEvent('all');

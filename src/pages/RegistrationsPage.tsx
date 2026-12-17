@@ -391,30 +391,32 @@ export function RegistrationsPage() {
 
       {/* Method Switcher */}
       <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <div className="flex rounded-xl bg-slate-100 p-1 text-xs">
+        <CardContent className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 py-3">
+          <div className="grid grid-cols-2 sm:inline-flex rounded-xl bg-slate-100 p-1 text-xs w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setTab('individual')}
-              className={`rounded-lg px-3 py-1.5 font-medium cursor-pointer ${
+              className={`rounded-lg px-2.5 sm:px-3 py-1.5 font-medium cursor-pointer truncate ${
                 tab === 'individual' ? 'bg-white text-[#315CF5] shadow-2xs font-semibold' : 'text-[#64748B]'
               }`}
             >
-              Method A: Individual Student Records ({visibleRegistrations.length})
+              <span className="hidden sm:inline">Method A: Individual Student Records</span>
+              <span className="sm:hidden">Students</span> ({visibleRegistrations.length})
             </button>
             <button
               type="button"
               onClick={() => setTab('daily_counts')}
-              className={`rounded-lg px-3 py-1.5 font-medium cursor-pointer ${
+              className={`rounded-lg px-2.5 sm:px-3 py-1.5 font-medium cursor-pointer truncate ${
                 tab === 'daily_counts' ? 'bg-white text-[#315CF5] shadow-2xs font-semibold' : 'text-[#64748B]'
               }`}
             >
-              Method B: Daily Bulk Counts ({visibleCounts.length})
+              <span className="hidden sm:inline">Method B: Daily Bulk Counts</span>
+              <span className="sm:hidden">Bulk Counts</span> ({visibleCounts.length})
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Select className="w-44 h-9 text-xs" value={eventFilter} onChange={(e) => setEventFilter(e.target.value)}>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
+            <Select className="w-full sm:w-44 h-9 text-xs" value={eventFilter} onChange={(e) => setEventFilter(e.target.value)}>
               <option value="all">All Programs</option>
               {data.events.map((ev) => (
                 <option key={ev.id} value={ev.id}>
@@ -423,7 +425,7 @@ export function RegistrationsPage() {
               ))}
             </Select>
             {tab === 'individual' && (
-              <Select className="w-36 h-9 text-xs" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <Select className="w-full sm:w-36 h-9 text-xs" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                 <option value="all">All Status</option>
                 <option value="pending">Pending</option>
                 <option value="verified">Verified</option>
@@ -446,6 +448,44 @@ export function RegistrationsPage() {
             r.student_email.toLowerCase().includes(q) ||
             (r.college || '').toLowerCase().includes(q)
           }
+          mobileRender={(r) => {
+            const eventName = data.events.find((e) => e.id === r.event_id)?.name || 'Program';
+            const memberName = data.profiles.find((p) => p.id === r.member_id)?.full_name || 'Member';
+            return (
+              <div className="space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#172033]">{r.student_name}</p>
+                    <p className="truncate text-xs text-[#64748B]">{r.student_email}</p>
+                  </div>
+                  <Badge tone={getStatusBadgeTone(r.status)} dot>
+                    {r.status}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#64748B]">
+                  <span className="font-medium text-[#172033]">{eventName}</span>
+                  {r.college && <span>{r.college}</span>}
+                  {r.phone_number && <span className="font-mono">{r.phone_number}</span>}
+                  <span>By {memberName}</span>
+                  <span>{formatDateIST(r.registration_date)}</span>
+                </div>
+                {isManagement && (
+                  <div className="flex items-center gap-2 pt-1">
+                    {r.status !== 'verified' && (
+                      <Button size="xs" variant="success" onClick={() => verifyRegistration(r, 'verified')}>
+                        Verify
+                      </Button>
+                    )}
+                    {r.status !== 'rejected' && (
+                      <Button size="xs" variant="outline" onClick={() => verifyRegistration(r, 'rejected')}>
+                        Reject
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          }}
           emptyState={
             <EmptyState
               icon={<UserPlus className="h-6 w-6" />}
@@ -460,6 +500,39 @@ export function RegistrationsPage() {
           data={visibleCounts}
           columns={countCols}
           rowKey={(c) => c.id}
+          mobileRender={(c) => {
+            const eventName = data.events.find((e) => e.id === c.event_id)?.name || 'Program';
+            const memberName = data.profiles.find((p) => p.id === c.member_id)?.full_name || 'Member';
+            return (
+              <div className="space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#172033]">{memberName}</p>
+                    <p className="truncate text-xs text-[#64748B]">
+                      {eventName} • {formatDateIST(c.report_date)}
+                    </p>
+                  </div>
+                  <Badge tone={getStatusBadgeTone(c.approval_status)} dot>
+                    {c.approval_status}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="warning">{c.reported_count} reported</Badge>
+                  <Badge tone="success">{c.verified_count} verified</Badge>
+                </div>
+                {isManagement && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <Button size="xs" variant="success" onClick={() => approveCount(c, true)}>
+                      Approve
+                    </Button>
+                    <Button size="xs" variant="outline" onClick={() => approveCount(c, false)}>
+                      Reject
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          }}
           emptyState={
             <EmptyState
               icon={<UserPlus className="h-6 w-6" />}

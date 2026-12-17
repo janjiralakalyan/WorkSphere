@@ -277,32 +277,32 @@ export function ManagementDashboardPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Greeting + Date Filter Header */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#172033]">
+      <div className="flex flex-col gap-3.5 sm:gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-[#172033]">
               {greeting.headline}
             </h1>
-            <p className="mt-1 text-sm text-[#64748B]">{greeting.subline}</p>
+            <p className="mt-1 text-xs sm:text-sm text-[#64748B]">{greeting.subline}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100 p-1">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-slate-100 p-1">
             {(
               [
                 ['today', 'Today'],
                 ['yesterday', 'Yesterday'],
                 ['this_week', 'This Week'],
                 ['this_month', 'This Month'],
-                ['custom', 'Custom Range'],
+                ['custom', 'Custom'],
               ] as const
             ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setPreset(key)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
                   preset === key
                     ? 'bg-white text-[#315CF5] shadow-2xs font-semibold'
                     : 'text-[#64748B] hover:text-[#172033]'
@@ -315,31 +315,31 @@ export function ManagementDashboardPage() {
         </div>
 
         {preset === 'custom' && (
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
-            <div className="flex items-center gap-2 text-xs text-[#64748B]">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-2 border-t border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-xs text-[#64748B]">
               <span>From</span>
               <Input
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="w-40 h-8 text-xs"
+                className="w-full sm:w-40 h-8 text-xs"
               />
             </div>
-            <div className="flex items-center gap-2 text-xs text-[#64748B]">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-xs text-[#64748B]">
               <span>To</span>
               <Input
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="w-40 h-8 text-xs"
+                className="w-full sm:w-40 h-8 text-xs"
               />
             </div>
           </div>
         )}
 
         {/* Quick Action Center */}
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mr-1">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap pt-3 border-t border-slate-100">
+          <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mr-1 shrink-0">
             Quick Actions:
           </span>
           {quickActions.map((act) => {
@@ -352,6 +352,7 @@ export function ManagementDashboardPage() {
                 leftIcon={<Icon className="h-3.5 w-3.5" />}
                 title={act.shortcut ? `${act.label} (${act.shortcut})` : act.label}
                 onClick={() => navigate(act.path)}
+                className="shrink-0 whitespace-nowrap"
               >
                 {act.label}
               </Button>
@@ -362,6 +363,7 @@ export function ManagementDashboardPage() {
             variant="outline"
             leftIcon={<Download className="h-3.5 w-3.5" />}
             onClick={handleQuickExport}
+            className="shrink-0 whitespace-nowrap"
           >
             Export Report
           </Button>
@@ -369,7 +371,7 @@ export function ManagementDashboardPage() {
       </div>
 
       {/* 8 Summary Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label="Total Programs"
           value={data.events.length}
@@ -445,7 +447,7 @@ export function ManagementDashboardPage() {
           </div>
           <Badge tone="warning">Live IST Monitoring</Badge>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <CardContent className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-3 xl:grid-cols-6">
           <button
             type="button"
             onClick={() => navigate('/daily-reports')}
@@ -520,7 +522,7 @@ export function ManagementDashboardPage() {
               ))}
             </div>
           </CardHeader>
-          <CardContent className="h-72">
+          <CardContent className="h-60 sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={computed.chartSeries}>
                 <defs>
@@ -562,7 +564,7 @@ export function ManagementDashboardPage() {
             </div>
             <BarChart3 className="h-4 w-4 text-[#64748B]" />
           </CardHeader>
-          <CardContent className="h-72">
+          <CardContent className="h-60 sm:h-72">
             {computed.programComparison.length === 0 ? (
               <EmptyState
                 title="No programs yet"

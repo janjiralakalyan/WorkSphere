@@ -18,11 +18,26 @@
     font-family: var(--font-sans);
     background-color: #F7F8FC;
     color: #172033;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
   }
 
   * {
     border-color: #E2E8F0;
   }
+}
+
+/* Mobile utility helpers */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Smooth subtle scrollbar */

@@ -127,8 +127,8 @@ export function ProfilePage() {
         <CardHeader>
           <CardTitle>Security — Update Password</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[220px]">
+        <CardContent className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
+          <div className="w-full sm:flex-1 sm:min-w-[220px]">
             <Label>New Password</Label>
             <Input
               type="password"

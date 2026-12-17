@@ -31,11 +31,11 @@ export function ConfirmDialog({
         </div>
         <p className="text-sm text-slate-600 leading-relaxed">{description}</p>
       </div>
-      <div className="mt-6 flex items-center justify-end gap-2.5">
-        <Button variant="outline" onClick={onClose} disabled={loading}>
+      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
+        <Button variant="outline" onClick={onClose} disabled={loading} className="w-full sm:w-auto">
           Cancel
         </Button>
-        <Button variant={variant} onClick={onConfirm} loading={loading}>
+        <Button variant={variant} onClick={onConfirm} loading={loading} className="w-full sm:w-auto">
           {confirmLabel}
         </Button>
       </div>

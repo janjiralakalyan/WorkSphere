@@ -137,11 +137,11 @@ export function MemberDashboardPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Member Greeting & Primary CTA */}
-      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#172033] via-[#1E2B45] to-[#26385C] p-6 text-white shadow-md">
+      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#172033] via-[#1E2B45] to-[#26385C] p-4 sm:p-6 text-white shadow-md">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
               {computed.todayReportDone ? (
                 <>
@@ -151,8 +151,8 @@ export function MemberDashboardPage() {
                 <>Daily report pending for {formatDateIST(today)}</>
               )}
             </span>
-            <h1 className="mt-2.5 text-2xl font-bold tracking-tight">{greeting.headline}</h1>
-            <p className="mt-1 text-sm text-slate-300">{greeting.subline}</p>
+            <h1 className="mt-2.5 text-xl sm:text-2xl font-bold tracking-tight">{greeting.headline}</h1>
+            <p className="mt-1 text-xs sm:text-sm text-slate-300">{greeting.subline}</p>
           </div>
 
           <div className="flex flex-col sm:items-end gap-2">
@@ -164,24 +164,24 @@ export function MemberDashboardPage() {
             >
               SUBMIT TODAY&apos;S WORK
             </Button>
-            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
               <Button
                 size="sm"
                 variant="ghost"
-                className="text-slate-200 hover:bg-white/10 hover:text-white flex-1 sm:flex-initial"
-                leftIcon={<PhoneCall className="h-4 w-4" />}
+                className="bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white justify-center"
+                leftIcon={<PhoneCall className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
                 onClick={() => navigate('/students-contacted?action=add')}
               >
-                Log Student Contacted
+                <span className="truncate">Log Contact</span>
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
-                className="text-slate-200 hover:bg-white/10 hover:text-white flex-1 sm:flex-initial"
-                leftIcon={<Plus className="h-4 w-4" />}
+                className="bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white justify-center"
+                leftIcon={<Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
                 onClick={() => navigate('/registrations?action=add')}
               >
-                Log Registration
+                <span className="truncate">Log Reg</span>
               </Button>
             </div>
           </div>
@@ -189,7 +189,7 @@ export function MemberDashboardPage() {
       </div>
 
       {/* 4 Key Member Metrics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label="Today's Registration Target"
           value={computed.dailyTarget || '—'}

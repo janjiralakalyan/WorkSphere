@@ -118,7 +118,7 @@ export function TeamDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label="Team Target"
           value={analytics.teamMetrics.target}
@@ -154,7 +154,7 @@ export function TeamDetailPage() {
           <CardHeader>
             <CardTitle>Member Registrations Breakdown</CardTitle>
           </CardHeader>
-          <CardContent className="h-64">
+          <CardContent className="h-56 sm:h-64">
             {analytics.memberStats.length === 0 ? (
               <p className="text-xs text-[#64748B]">Add members to visualize team chart.</p>
             ) : (
@@ -201,15 +201,15 @@ export function TeamDetailPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {analytics.memberStats.map((ms) => (
-            <div key={ms.member.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-100 p-3.5">
-              <div className="flex items-center gap-3 min-w-[200px]">
+            <div key={ms.member.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-xl border border-slate-100 p-3.5">
+              <div className="flex items-center gap-3 min-w-0 sm:min-w-[200px]">
                 <Avatar name={ms.member.full_name} avatarPath={ms.member.avatar_url} size="sm" />
-                <div>
-                  <p className="text-sm font-semibold text-[#172033]">{ms.member.full_name}</p>
-                  <p className="text-xs text-[#64748B]">{ms.member.email}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#172033]">{ms.member.full_name}</p>
+                  <p className="truncate text-xs text-[#64748B]">{ms.member.email}</p>
                 </div>
               </div>
-              <div className="flex-1 min-w-[180px] max-w-xs space-y-1">
+              <div className="w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs space-y-1">
                 <div className="flex justify-between text-xs">
                   <span>{ms.completed} / {ms.target} verified</span>
                   <span className="font-semibold">{ms.percentage}%</span>

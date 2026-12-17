@@ -475,8 +475,8 @@ export function StudentsContactedPage() {
 
       {/* Filters */}
       <Card>
-        <CardContent className="flex flex-wrap items-center gap-3 py-3.5">
-          <div className="relative w-full sm:w-64">
+        <CardContent className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3 py-3.5">
+          <div className="relative col-span-2 w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               value={query}
@@ -486,7 +486,7 @@ export function StudentsContactedPage() {
             />
           </div>
 
-          <Select className="w-40 h-9 text-xs" value={filterEvent} onChange={(e) => setFilterEvent(e.target.value)}>
+          <Select className="w-full sm:w-40 h-9 text-xs" value={filterEvent} onChange={(e) => setFilterEvent(e.target.value)}>
             <option value="all">All Programs</option>
             {data.events.map((ev) => (
               <option key={ev.id} value={ev.id}>
@@ -495,7 +495,7 @@ export function StudentsContactedPage() {
             ))}
           </Select>
 
-          <Select className="w-40 h-9 text-xs" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+          <Select className="w-full sm:w-40 h-9 text-xs" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
             <option value="all">All Statuses</option>
             {(Object.keys(STATUS_LABELS) as FollowUpStatus[]).map((st) => (
               <option key={st} value={st}>
@@ -506,7 +506,7 @@ export function StudentsContactedPage() {
 
           {isManagement && (
             <>
-              <Select className="w-36 h-9 text-xs" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
+              <Select className="w-full sm:w-36 h-9 text-xs" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
                 <option value="all">All Teams</option>
                 {data.teams.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -515,7 +515,7 @@ export function StudentsContactedPage() {
                 ))}
               </Select>
               <Select
-                className="w-40 h-9 text-xs"
+                className="w-full sm:w-40 h-9 text-xs"
                 value={filterMember}
                 onChange={(e) => setFilterMember(e.target.value)}
               >
@@ -533,13 +533,14 @@ export function StudentsContactedPage() {
             type="date"
             value={filterDate}
             onChange={(e) => setFilterDate(e.target.value)}
-            className="w-38 h-9 text-xs"
+            className="w-full sm:w-38 h-9 text-xs"
           />
 
           {(query || filterEvent !== 'all' || filterStatus !== 'all' || filterMember !== 'all' || filterTeam !== 'all' || filterDate) && (
             <Button
               size="xs"
               variant="ghost"
+              className="col-span-2 sm:col-span-1 justify-center"
               onClick={() => {
                 setQuery('');
                 setFilterEvent('all');
@@ -625,11 +626,11 @@ export function StudentsContactedPage() {
                   </div>
 
                   {/* Direct Call, WhatsApp, Follow-Up & Registration Success Actions */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto">
                     <a
                       href={`tel:${cleanTel}`}
                       onClick={() => openFollowUpModal(student, 'call')}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#172033] hover:border-[#315CF5] hover:text-[#315CF5] transition-colors"
+                      className="inline-flex h-8.5 sm:h-8 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#172033] hover:border-[#315CF5] hover:text-[#315CF5] transition-colors"
                       title="Call student & log result"
                     >
                       <Phone className="h-3.5 w-3.5 text-[#315CF5]" />
@@ -641,7 +642,7 @@ export function StudentsContactedPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => openFollowUpModal(student, 'whatsapp')}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition-colors"
+                      className="inline-flex h-8.5 sm:h-8 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition-colors"
                       title="Send WhatsApp confirmation message & log result"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
@@ -653,6 +654,7 @@ export function StudentsContactedPage() {
                       variant="outline"
                       leftIcon={<History className="h-3.5 w-3.5" />}
                       onClick={() => openFollowUpModal(student, 'note')}
+                      className="justify-center"
                     >
                       Update Result
                     </Button>
@@ -663,11 +665,14 @@ export function StudentsContactedPage() {
                         variant="success"
                         leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
                         onClick={() => openRegistrationSuccessModal(student)}
+                        className="justify-center"
                       >
-                        Registration Success
+                        Registered
                       </Button>
                     ) : (
-                      <Badge tone="success">Confirmed</Badge>
+                      <div className="flex items-center justify-center sm:justify-start">
+                        <Badge tone="success">Confirmed</Badge>
+                      </div>
                     )}
 
                     {(isManagement || student.member_id === profile?.id) && (
@@ -675,9 +680,10 @@ export function StudentsContactedPage() {
                         type="button"
                         title="Delete record"
                         onClick={() => setDeleteTarget(student)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-[#EF4444] cursor-pointer"
+                        className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1 rounded-lg p-1.5 text-xs text-slate-400 hover:bg-red-50 hover:text-[#EF4444] cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
+                        <span className="sm:hidden">Delete</span>
                       </button>
                     )}
                   </div>

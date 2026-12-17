@@ -146,7 +146,7 @@ export function ProgramDetailPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <h1 className="text-xl font-bold text-[#172033]">{event.name}</h1>
               <Badge tone={getStatusBadgeTone(event.status)} dot>
                 {event.status}
@@ -158,7 +158,7 @@ export function ProgramDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {event.registration_url && (
             <a
               href={event.registration_url}
@@ -178,7 +178,7 @@ export function ProgramDetailPage() {
       </div>
 
       {/* Key KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label="Total Program Target"
           value={event.total_target}
@@ -223,7 +223,7 @@ export function ProgramDetailPage() {
             <CardDescription>Verified vs reported registrations for this program</CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="h-64">
+        <CardContent className="h-56 sm:h-64">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={analytics.dailyTrend}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -273,7 +273,7 @@ export function ProgramDetailPage() {
               analytics.memberContributions.map((mc) => (
                 <div key={mc.member.id} className="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-xs">
                   <span className="font-medium text-[#172033]">{mc.member.full_name}</span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <span className="font-semibold">{mc.completed} verified</span>
                     {mc.target > 0 && <Badge tone="primary">{mc.percentage}%</Badge>}
                   </div>

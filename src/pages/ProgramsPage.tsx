@@ -338,13 +338,13 @@ export function ProgramsPage() {
             className="pl-9"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap w-full sm:w-auto">
           {(['all', 'active', 'upcoming', 'draft', 'completed', 'archived'] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors cursor-pointer ${
                 statusFilter === st
                   ? 'bg-[#315CF5] text-white'
                   : 'bg-white border border-slate-200 text-[#64748B] hover:text-[#172033]'
@@ -513,10 +513,10 @@ export function ProgramsPage() {
       >
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           {!editing && eventTemplates.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3 border border-slate-200">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 rounded-xl bg-slate-50 p-3 border border-slate-200">
               <span className="text-xs font-medium text-[#172033]">Load from Event Template:</span>
               <Select
-                className="w-60 h-8 text-xs"
+                className="w-full sm:w-60 h-8 text-xs"
                 defaultValue=""
                 onChange={(e) => applyTemplate(e.target.value)}
               >

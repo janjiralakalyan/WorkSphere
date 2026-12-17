@@ -259,8 +259,8 @@ export function TasksPage() {
       </div>
 
       {/* View Switcher + Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-xl bg-white border border-slate-200 p-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-3 sm:inline-flex rounded-xl bg-white border border-slate-200 p-1 w-full sm:w-auto">
           {[
             { id: 'list', label: 'List', icon: List },
             { id: 'kanban', label: 'Kanban', icon: Columns3 },
@@ -272,7 +272,7 @@ export function TasksPage() {
                 key={v.id}
                 type="button"
                 onClick={() => setViewMode(v.id as 'list' | 'kanban' | 'calendar')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-medium cursor-pointer ${
                   viewMode === v.id ? 'bg-[#315CF5] text-white' : 'text-[#64748B] hover:text-[#172033]'
                 }`}
               >
@@ -283,7 +283,7 @@ export function TasksPage() {
         </div>
 
         <Select
-          className="w-40 h-9 text-xs"
+          className="w-full sm:w-40 h-9 text-xs"
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
         >
@@ -332,9 +332,9 @@ export function TasksPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
                     <Select
-                      className="w-36 h-8 text-xs"
+                      className="flex-1 sm:w-36 h-8 text-xs"
                       value={st}
                       onChange={(e) => handleStatusUpdate(task, e.target.value as TaskStatus)}
                     >
@@ -360,11 +360,14 @@ export function TasksPage() {
           })}
         </div>
       ) : viewMode === 'kanban' ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-5">
+        <div className="flex gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible xl:grid-cols-5">
           {TASK_STATUSES.map((col) => {
             const colTasks = visibleTasks.filter((t) => getTaskDisplayStatus(t) === col.key);
             return (
-              <div key={col.key} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-3">
+              <div
+                key={col.key}
+                className="min-w-[260px] shrink-0 md:min-w-0 md:shrink rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-3"
+              >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#172033]">{col.label}</span>
                   <Badge>{colTasks.length}</Badge>
@@ -435,10 +438,10 @@ export function TasksPage() {
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Create & Assign Task" size="lg">
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           {taskTemplates.length > 0 && (
-            <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-slate-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-slate-50 p-3 border border-slate-200">
               <span className="text-xs font-medium">Load Task Template:</span>
               <Select
-                className="w-56 h-8 text-xs"
+                className="w-full sm:w-56 h-8 text-xs"
                 defaultValue=""
                 onChange={(e) => {
                   const tpl = taskTemplates.find((t) => t.id === e.target.value);

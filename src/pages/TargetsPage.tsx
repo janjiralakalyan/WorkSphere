@@ -209,13 +209,13 @@ export function TargetsPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap">
         {(['all', 'program', 'team', 'member', 'daily', 'weekly'] as const).map((sc) => (
           <button
             key={sc}
             type="button"
             onClick={() => setScopeFilter(sc)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium capitalize cursor-pointer ${
               scopeFilter === sc
                 ? 'bg-[#315CF5] text-white'
                 : 'bg-white border border-slate-200 text-[#64748B] hover:text-[#172033]'

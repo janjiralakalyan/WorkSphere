@@ -285,13 +285,13 @@ export function NotificationsPage() {
             <div
               key={n.id}
               onClick={() => markRead(n.id, n.link)}
-              className={`flex items-start justify-between gap-3 rounded-xl border p-4 cursor-pointer transition-colors ${
+              className={`flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-3 rounded-xl border p-3.5 sm:p-4 cursor-pointer transition-colors ${
                 n.is_read
                   ? 'border-slate-200 bg-white hover:bg-slate-50'
                   : 'border-[#315CF5]/40 bg-[#315CF5]/[0.04] hover:bg-[#315CF5]/[0.07]'
               }`}
             >
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {!n.is_read && <span className="h-2 w-2 rounded-full bg-[#315CF5]" />}
                   <span className="text-sm font-semibold text-[#172033]">{n.title}</span>
@@ -311,10 +311,10 @@ export function NotificationsPage() {
       <Modal open={announceOpen} onClose={() => setAnnounceOpen(false)} title="Send Announcement" size="md">
         <div className="space-y-4">
           {announcementTemplates.length > 0 && (
-            <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-slate-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-slate-50 p-3 border border-slate-200">
               <span className="text-xs font-medium">Load Template:</span>
               <Select
-                className="w-56 h-8 text-xs"
+                className="w-full sm:w-56 h-8 text-xs"
                 defaultValue=""
                 onChange={(e) => {
                   const tpl = announcementTemplates.find((t) => t.id === e.target.value);

@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Menu,
   PhoneCall,
@@ -51,6 +52,7 @@ export function AppLayout() {
   const { profile, isManagement, signOut } = useAuth();
   const { data: notifications = [] } = useNotifications();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -89,7 +91,26 @@ export function AppLayout() {
 
   useEffect(() => {
     setSidebarOpen(false);
+    setMoreOpen(false);
   }, [location.pathname]);
+
+  const bottomNavItems = isManagement
+    ? [
+        { label: 'Home', path: '/', icon: LayoutDashboard, featured: false },
+        { label: 'Programs', path: '/programs', icon: CalendarRange, featured: false },
+        { label: 'Tasks', path: '/tasks', icon: CheckSquare, featured: false },
+        { label: 'Reports', path: '/daily-reports', icon: ClipboardCheck, featured: false },
+      ]
+    : [
+        { label: 'Home', path: '/', icon: LayoutDashboard, featured: false },
+        { label: 'Contacts', path: '/students-contacted', icon: PhoneCall, featured: false },
+        { label: 'Report', path: '/daily-reports', icon: ClipboardCheck, featured: true },
+        { label: 'Regs', path: '/registrations', icon: UserPlus, featured: false },
+      ];
+
+  const mobileSheetNavItems = isManagement
+    ? [...navItems, { label: 'My Profile', path: '/profile', icon: 'UserCircle' }]
+    : navItems;
 
   const SidebarContent = (
     <div className="flex h-full flex-col bg-[#172033] text-slate-300">
@@ -172,7 +193,7 @@ export function AppLayout() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F7F8FC] text-[#172033]">
+    <div className="min-h-[100dvh] flex bg-[#F7F8FC] text-[#172033]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {SidebarContent}
@@ -189,12 +210,12 @@ export function AppLayout() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 backdrop-blur px-4 sm:px-6 py-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/80 bg-white/95 backdrop-blur px-3 sm:px-6 py-2.5 sm:py-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
+              className="lg:hidden shrink-0 rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
@@ -203,7 +224,7 @@ export function AppLayout() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-[#64748B] hover:border-slate-300 hover:bg-white transition-colors w-44 sm:w-72 cursor-pointer"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 sm:px-3 py-1.5 text-xs text-[#64748B] hover:border-slate-300 hover:bg-white transition-colors min-w-0 flex-1 sm:flex-initial sm:w-72 cursor-pointer"
             >
               <Search className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">Search WorkSphere...</span>
@@ -213,7 +234,7 @@ export function AppLayout() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <div className="hidden md:flex flex-col items-end text-right mr-1">
               <span className="text-xs font-semibold text-[#172033]">{dayName}</span>
               <span className="text-[11px] text-[#64748B]">{fullDate} (IST)</span>
@@ -223,7 +244,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={() => navigate('/daily-reports?action=submit')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#315CF5] px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#254EDB] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#315CF5] px-2.5 sm:px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#254EDB] transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">SUBMIT TODAY&apos;S WORK</span>
@@ -234,10 +255,11 @@ export function AppLayout() {
                 type="button"
                 onClick={() => navigate('/programs?action=create')}
                 title="Create Event (Alt+N)"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#315CF5] px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#254EDB] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 sm:gap-1.5 rounded-xl bg-[#315CF5] px-2.5 sm:px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#254EDB] transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Create Event
+                <span className="hidden sm:inline">Create Event</span>
+                <span className="sm:hidden">Event</span>
               </button>
             )}
 
@@ -258,10 +280,11 @@ export function AppLayout() {
             <button
               type="button"
               onClick={() => navigate(isManagement ? '/settings' : '/profile')}
-              className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 py-1 pl-1 pr-2.5 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 p-1 sm:py-1 sm:pl-1 sm:pr-2.5 hover:bg-slate-50 transition-colors cursor-pointer"
+              aria-label="Account"
             >
               <Avatar name={profile?.full_name || 'User'} avatarPath={profile?.avatar_url} size="xs" />
-              <span className="text-xs font-medium text-[#172033] max-w-[110px] truncate">
+              <span className="hidden sm:inline text-xs font-medium text-[#172033] max-w-[110px] truncate">
                 {profile?.full_name.split(' ')[0]}
               </span>
             </button>
@@ -269,21 +292,18 @@ export function AppLayout() {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-7 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-8 max-w-[1440px] w-full mx-auto min-w-0">
           <Outlet />
         </main>
       </div>
 
-      {/* Mobile Bottom Quick Nav for Marketing Members */}
-      {!isManagement && (
-        <nav className="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white/95 backdrop-blur py-2 lg:hidden">
-          {[
-            { label: 'Home', path: '/', icon: LayoutDashboard },
-            { label: 'Tasks', path: '/tasks', icon: CheckSquare },
-            { label: 'Contacts', path: '/students-contacted', icon: PhoneCall },
-            { label: 'Report', path: '/daily-reports', icon: ClipboardCheck },
-            { label: 'Regs', path: '/registrations', icon: UserPlus },
-          ].map((item) => {
+      {/* Universal Mobile Bottom Navigation Bar (All Roles) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(23,32,51,0.06)] pb-safe lg:hidden"
+      >
+        <div className="grid grid-cols-5 items-center px-1.5 pt-1.5 pb-1.5">
+          {bottomNavItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -292,17 +312,148 @@ export function AppLayout() {
                 end={item.path === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-medium',
-                    isActive ? 'text-[#315CF5]' : 'text-[#64748B]'
+                    'flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition-all min-h-[48px]',
+                    isActive ? 'text-[#315CF5]' : 'text-[#64748B] active:scale-95'
                   )
                 }
               >
-                <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={cn(
+                        'flex h-7 w-11 items-center justify-center rounded-full transition-colors',
+                        item.featured
+                          ? isActive
+                            ? 'bg-[#315CF5] text-white shadow-sm shadow-[#315CF5]/30'
+                            : 'bg-[#315CF5]/12 text-[#315CF5]'
+                          : isActive
+                          ? 'bg-[#315CF5]/12 text-[#315CF5]'
+                          : 'text-current'
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="truncate max-w-full px-0.5">{item.label}</span>
+                  </>
+                )}
               </NavLink>
             );
           })}
-        </nav>
+
+          <button
+            type="button"
+            onClick={() => setMoreOpen((prev) => !prev)}
+            className={cn(
+              'relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition-all min-h-[48px] cursor-pointer',
+              moreOpen ? 'text-[#315CF5]' : 'text-[#64748B] active:scale-95'
+            )}
+          >
+            <span
+              className={cn(
+                'relative flex h-7 w-11 items-center justify-center rounded-full transition-colors',
+                moreOpen ? 'bg-[#315CF5]/12 text-[#315CF5]' : ''
+              )}
+            >
+              <LayoutGrid className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-[#EF4444] ring-2 ring-white" />
+              )}
+            </span>
+            <span>More</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile "More" App Menu Bottom Sheet */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end">
+          <div
+            className="fixed inset-0 bg-[#172033]/50 backdrop-blur-[2px]"
+            onClick={() => setMoreOpen(false)}
+          />
+          <div className="relative z-10 rounded-t-3xl bg-white border-t border-slate-200 shadow-2xl max-h-[84dvh] flex flex-col overflow-hidden pb-safe">
+            <div className="flex justify-center pt-2.5 pb-1">
+              <span className="h-1 w-10 rounded-full bg-slate-300" />
+            </div>
+
+            {/* Profile Header inside Sheet */}
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  navigate('/profile');
+                }}
+                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+              >
+                <Avatar name={profile?.full_name || 'User'} avatarPath={profile?.avatar_url} size="sm" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[#172033]">{profile?.full_name}</p>
+                  <p className="truncate text-[11px] text-[#64748B]">
+                    {profile ? ROLE_LABELS[profile.role] : 'Workspace'}
+                    {profile?.employee_id ? ` • ${profile.employee_id}` : ''}
+                  </p>
+                </div>
+              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-[#EF4444] cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                  aria-label="Close navigation menu"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* All Role Routes Grid */}
+            <div className="overflow-y-auto p-4">
+              <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                All {profile ? ROLE_LABELS[profile.role] : ''} Sections
+              </p>
+              <div className="grid grid-cols-3 gap-2.5">
+                {mobileSheetNavItems.map((item) => {
+                  const Icon = iconMap[item.icon] || LayoutDashboard;
+                  return (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      end={item.path === '/'}
+                      onClick={() => setMoreOpen(false)}
+                      className={({ isActive }) =>
+                        cn(
+                          'relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition-all min-h-[76px]',
+                          isActive
+                            ? 'border-[#315CF5] bg-[#315CF5]/8 text-[#315CF5]'
+                            : 'border-slate-200/80 bg-slate-50/60 text-[#172033] active:scale-[0.98]'
+                        )
+                      }
+                    >
+                      <Icon className="h-5 w-5 shrink-0" />
+                      <span className="text-[11px] font-medium leading-tight line-clamp-2">
+                        {item.label}
+                      </span>
+                      {item.path === '/notifications' && unreadCount > 0 && (
+                        <span className="absolute right-2 top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9px] font-bold text-white">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
