@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   ClipboardCheck,
+  Download,
   ExternalLink,
   FileUp,
   MessageSquare,
@@ -18,6 +19,7 @@ import { fetchReportComments, getSignedFileUrl, logActivity, uploadPrivateFile }
 import { STORAGE_BUCKETS } from '@/constants/app';
 import type { DailyReport, DailyReportStatus, ReportComment } from '@/types/database';
 import { formatDateIST, formatDateTimeIST, getTodayIST } from '@/utils/ist';
+import { downloadTodaysReportPDF } from '@/utils/dailyPdfReport';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge, getStatusBadgeTone } from '@/components/ui/Badge';
@@ -27,7 +29,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ListSkeleton } from '@/components/ui/LoadingState';
 
 export function DailyReportsPage() {
-  const { profile, isManagement } = useAuth();
+  const { profile, settings, isManagement } = useAuth();
   const { data, isLoading } = useWorkspaceBundle();
   const invalidate = useInvalidateWorkspace();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -344,6 +346,17 @@ export function DailyReportsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            leftIcon={<Download className="h-4 w-4" />}
+            onClick={() => {
+              if (!profile) return;
+              const filename = downloadTodaysReportPDF({ data, profile, settings });
+              toast.success(`Downloaded ${filename}`);
+            }}
+          >
+            Download Today&apos;s PDF
+          </Button>
           {isManagement && selectedIds.length > 0 && (
             <Button variant="success" leftIcon={<CheckCircle2 className="h-4 w-4" />} onClick={handleBulkApprove}>
               Bulk Approve ({selectedIds.length})

@@ -18,6 +18,8 @@
     "@tanstack/react-query": "^5.108.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "lottie-web": "^5.13.0",
     "lucide-react": "^1.92.0",
     "react": "^19.3.1",

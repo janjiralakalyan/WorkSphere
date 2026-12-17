@@ -49,6 +49,8 @@ import {
 } from '@/utils/metrics';
 import { calculateTargetMetrics, extractThresholds } from '@/utils/targets';
 import { exportToCSV } from '@/utils/export';
+import { downloadTodaysReportPDF } from '@/utils/dailyPdfReport';
+import { toast } from 'sonner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { StatCard } from '@/components/ui/StatCard';
 import { Button } from '@/components/ui/Button';
@@ -271,6 +273,12 @@ export function ManagementDashboardPage() {
     exportToCSV(rows, `worksphere-summary-${dateRange.start}-to-${dateRange.end}.csv`);
   };
 
+  const handleDownloadTodaysPdf = () => {
+    if (!profile) return;
+    const filename = downloadTodaysReportPDF({ data, profile, settings });
+    toast.success(`Downloaded ${filename}`);
+  };
+
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Greeting + Date Filter Header */}
@@ -361,6 +369,15 @@ export function ManagementDashboardPage() {
             className="shrink-0 whitespace-nowrap"
           >
             Export Report
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            leftIcon={<Download className="h-3.5 w-3.5" />}
+            onClick={handleDownloadTodaysPdf}
+            className="shrink-0 whitespace-nowrap"
+          >
+            Today&apos;s Report (PDF)
           </Button>
         </div>
       </div>

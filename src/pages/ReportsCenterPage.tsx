@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Download, FileSpreadsheet } from 'lucide-react';
+import { Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspaceBundle } from '@/hooks/useWorkspaceData';
 import { getDateRangeForPreset, getTodayIST, type DatePreset } from '@/utils/ist';
@@ -12,6 +13,7 @@ import {
 } from '@/utils/metrics';
 import { calculateTargetMetrics, extractThresholds } from '@/utils/targets';
 import { exportToCSV, exportToExcel } from '@/utils/export';
+import { downloadTodaysReportPDF } from '@/utils/dailyPdfReport';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Label, Select } from '@/components/ui/Input';
@@ -30,7 +32,7 @@ type ReportType =
   | 'task_completion';
 
 export function ReportsCenterPage() {
-  const { settings } = useAuth();
+  const { profile, settings } = useAuth();
   const { data, isLoading } = useWorkspaceBundle();
 
   const [reportType, setReportType] = useState<ReportType>('daily_activity');
@@ -252,6 +254,17 @@ export function ReportsCenterPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            variant="accent"
+            leftIcon={<FileText className="h-4 w-4" />}
+            onClick={() => {
+              if (!profile) return;
+              const filename = downloadTodaysReportPDF({ data, profile, settings });
+              toast.success(`Downloaded ${filename}`);
+            }}
+          >
+            Download Today&apos;s PDF
+          </Button>
           <Button
             variant="outline"
             leftIcon={<Download className="h-4 w-4" />}

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   CheckSquare,
   ClipboardCheck,
+  Download,
   PhoneCall,
   Plus,
   Target,
@@ -16,6 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useInvalidateWorkspace, useWorkspaceBundle } from '@/hooks/useWorkspaceData';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDateIST, getDaysRemaining, getPersonalizedGreeting, getTodayIST } from '@/utils/ist';
+import { downloadTodaysReportPDF } from '@/utils/dailyPdfReport';
 import { getMemberEffectiveTarget, getMemberVerifiedRegistrations } from '@/utils/metrics';
 import { calculateTargetMetrics, extractThresholds } from '@/utils/targets';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -109,9 +111,14 @@ export function MemberDashboardPage() {
     };
   }, [data, profile, today, thresholds]);
 
-  if (isLoading || !computed) {
+  if (isLoading || !computed || !data || !profile) {
     return <DashboardSkeleton cards={4} />;
   }
+
+  const handleDownloadTodaysPdf = () => {
+    const filename = downloadTodaysReportPDF({ data, profile, settings });
+    toast.success(`Downloaded ${filename}`);
+  };
 
   const quickToggleTask = async (_taskId: string, assignmentId: string, currentStatus: string) => {
     const next = currentStatus === 'completed' ? 'in_progress' : 'completed';
@@ -179,6 +186,15 @@ export function MemberDashboardPage() {
                 onClick={() => navigate('/registrations?action=add')}
               >
                 <span className="truncate">Log Reg</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="col-span-2 bg-white/10 text-[#FDDE81] hover:bg-white/15 justify-center"
+                leftIcon={<Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#FCA622]" />}
+                onClick={handleDownloadTodaysPdf}
+              >
+                <span className="truncate">Download Today&apos;s Report (PDF)</span>
               </Button>
             </div>
           </div>
@@ -336,9 +352,14 @@ export function MemberDashboardPage() {
             <CardTitle>Recent Daily Reports</CardTitle>
             <CardDescription>Track approval status and management feedback</CardDescription>
           </div>
-          <Button size="xs" variant="outline" onClick={() => navigate('/daily-reports')}>
-            Open Daily Work Report
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="xs" variant="outline" leftIcon={<Download className="h-3.5 w-3.5" />} onClick={handleDownloadTodaysPdf}>
+              Today&apos;s PDF
+            </Button>
+            <Button size="xs" variant="outline" onClick={() => navigate('/daily-reports')}>
+              Open Daily Work Report
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {computed.myReports.length === 0 ? (
