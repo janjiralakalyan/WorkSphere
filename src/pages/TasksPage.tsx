@@ -26,7 +26,7 @@ import { Input, Label, Select, Textarea } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { ListSkeleton } from '@/components/ui/LoadingState';
 
 const taskSchema = z.object({
   title: z.string().min(2, 'Task title is required'),
@@ -222,7 +222,7 @@ export function TasksPage() {
     invalidate();
   };
 
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <ListSkeleton rows={5} />;
 
   const activeMembers = data.profiles.filter((p) => p.role === 'member' && p.status === 'active');
 
@@ -273,7 +273,7 @@ export function TasksPage() {
                 type="button"
                 onClick={() => setViewMode(v.id as 'list' | 'kanban' | 'calendar')}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                  viewMode === v.id ? 'bg-[#315CF5] text-white' : 'text-[#64748B] hover:text-[#172033]'
+                  viewMode === v.id ? 'bg-[#011E39] text-[#FEFEFE]' : 'text-[#64748B] hover:text-[#010B1C]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" /> {v.label}
@@ -414,7 +414,7 @@ export function TasksPage() {
               .sort(([a], [b]) => a.localeCompare(b))
               .map(([dateKey, items]) => (
                 <div key={dateKey} className="rounded-xl border border-slate-200 p-3.5 space-y-2">
-                  <p className="text-xs font-bold text-[#315CF5]">
+                  <p className="text-xs font-bold text-[#011E39]">
                     {dateKey === 'No Deadline' ? 'Unscheduled' : formatDateIST(dateKey)}
                   </p>
                   {items.map((t) => (

@@ -32,7 +32,7 @@ import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { CardGridSkeleton } from '@/components/ui/LoadingState';
 
 const eventSchema = z.object({
   name: z.string().min(2, 'Program name is required'),
@@ -305,7 +305,7 @@ export function ProgramsPage() {
     invalidate();
   };
 
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <CardGridSkeleton count={6} />;
 
   const activeMembers = data.profiles.filter((p) => p.role === 'member' && p.status === 'active');
 
@@ -346,8 +346,8 @@ export function ProgramsPage() {
               onClick={() => setStatusFilter(st)}
               className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-[#315CF5] text-white'
-                  : 'bg-white border border-slate-200 text-[#64748B] hover:text-[#172033]'
+                  ? 'bg-[#011E39] text-[#FEFEFE]'
+                  : 'bg-white border border-slate-200 text-[#64748B] hover:text-[#010B1C]'
               }`}
             >
               {st}
@@ -382,7 +382,7 @@ export function ProgramsPage() {
             const assigns = data.eventAssignments.filter((a) => a.event_id === ev.id);
 
             return (
-              <Card key={ev.id} className="flex flex-col justify-between hover:border-[#315CF5]/40 transition-all">
+              <Card key={ev.id} className="flex flex-col justify-between hover:border-[#E9982F]/50 transition-all">
                 <CardContent className="space-y-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -394,7 +394,7 @@ export function ProgramsPage() {
                       </div>
                       <h3
                         onClick={() => navigate(`/programs/${ev.id}`)}
-                        className="mt-2.5 text-base font-bold text-[#172033] hover:text-[#315CF5] cursor-pointer truncate"
+                        className="mt-2.5 text-base font-bold text-[#010B1C] hover:text-[#E9982F] cursor-pointer truncate"
                       >
                         {ev.name}
                       </h3>
@@ -462,7 +462,7 @@ export function ProgramsPage() {
                         type="button"
                         title="Duplicate Event"
                         onClick={() => handleDuplicate(ev)}
-                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-[#315CF5] cursor-pointer"
+                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-[#011E39] cursor-pointer"
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -491,7 +491,7 @@ export function ProgramsPage() {
                       href={ev.registration_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#315CF5] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#011E39] hover:text-[#E9982F] hover:underline"
                     >
                       Reg Link <ExternalLink className="h-3 w-3" />
                     </a>

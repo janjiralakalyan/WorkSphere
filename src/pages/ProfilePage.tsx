@@ -77,7 +77,7 @@ export function ProfilePage() {
         <CardContent className="flex flex-wrap items-center gap-5 pt-6">
           <div className="relative">
             <Avatar name={profile.full_name} avatarPath={profile.avatar_url} size="lg" />
-            <label className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#315CF5] text-white shadow hover:bg-[#254EDB]">
+            <label className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#FCA622] text-[#010B1C] shadow hover:bg-[#E9982F]">
               <Camera className="h-3.5 w-3.5" />
               <input
                 type="file"

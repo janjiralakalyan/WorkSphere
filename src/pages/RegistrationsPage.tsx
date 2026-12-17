@@ -18,7 +18,7 @@ import { Badge, getStatusBadgeTone } from '@/components/ui/Badge';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { TableSkeleton } from '@/components/ui/LoadingState';
 
 const studentSchema = z.object({
   event_id: z.string().min(1, 'Select a program'),
@@ -190,7 +190,7 @@ export function RegistrationsPage() {
     invalidate();
   };
 
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <TableSkeleton rows={6} />;
 
   const individualCols: ColumnDef<Registration>[] = [
     {
@@ -397,7 +397,7 @@ export function RegistrationsPage() {
               type="button"
               onClick={() => setTab('individual')}
               className={`rounded-lg px-2.5 sm:px-3 py-1.5 font-medium cursor-pointer truncate ${
-                tab === 'individual' ? 'bg-white text-[#315CF5] shadow-2xs font-semibold' : 'text-[#64748B]'
+                tab === 'individual' ? 'bg-[#011E39] text-[#FEFEFE] shadow-2xs font-semibold' : 'text-[#64748B]'
               }`}
             >
               <span className="hidden sm:inline">Method A: Individual Student Records</span>
@@ -407,7 +407,7 @@ export function RegistrationsPage() {
               type="button"
               onClick={() => setTab('daily_counts')}
               className={`rounded-lg px-2.5 sm:px-3 py-1.5 font-medium cursor-pointer truncate ${
-                tab === 'daily_counts' ? 'bg-white text-[#315CF5] shadow-2xs font-semibold' : 'text-[#64748B]'
+                tab === 'daily_counts' ? 'bg-[#011E39] text-[#FEFEFE] shadow-2xs font-semibold' : 'text-[#64748B]'
               }`}
             >
               <span className="hidden sm:inline">Method B: Daily Bulk Counts</span>

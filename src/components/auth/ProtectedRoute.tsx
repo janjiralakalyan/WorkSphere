@@ -3,7 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import type { UserRole } from '@/types/database';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { SessionLoader } from '@/components/ui/LoadingState';
 import { Button } from '@/components/ui/Button';
 
 interface ProtectedRouteProps {
@@ -16,8 +16,8 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F8FC]">
-        <PageLoader message="Verifying WorkSphere session..." />
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F5F7]">
+        <SessionLoader message="Verifying WorkSphere session..." />
       </div>
     );
   }

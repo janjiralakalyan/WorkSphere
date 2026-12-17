@@ -23,7 +23,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { Button } from '@/components/ui/Button';
 import { Badge, getStatusBadgeTone } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { CardSkeleton } from '@/components/ui/LoadingState';
+import { DashboardSkeleton } from '@/components/ui/LoadingState';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 export function MemberDashboardPage() {
@@ -110,12 +110,7 @@ export function MemberDashboardPage() {
   }, [data, profile, today, thresholds]);
 
   if (isLoading || !computed) {
-    return (
-      <div className="space-y-6">
-        <div className="h-28 animate-pulse rounded-2xl bg-white border border-slate-200" />
-        <CardSkeleton count={4} />
-      </div>
-    );
+    return <DashboardSkeleton cards={4} />;
   }
 
   const quickToggleTask = async (_taskId: string, assignmentId: string, currentStatus: string) => {
@@ -139,10 +134,11 @@ export function MemberDashboardPage() {
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Member Greeting & Primary CTA */}
-      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#172033] via-[#1E2B45] to-[#26385C] p-4 sm:p-6 text-white shadow-md">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="relative overflow-hidden rounded-2xl border border-[#182A3A] bg-gradient-to-br from-[#010B1C] via-[#011E39] to-[#182A3A] p-4 sm:p-6 text-[#FEFEFE] shadow-md">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#FCA622]/15 blur-2xl" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA622]/30 bg-[#FCA622]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#FDDE81]">
               {computed.todayReportDone ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#16A36A]" /> Today&apos;s report submitted
@@ -158,7 +154,8 @@ export function MemberDashboardPage() {
           <div className="flex flex-col sm:items-end gap-2">
             <Button
               size="lg"
-              className="bg-[#315CF5] hover:bg-[#254EDB] text-white font-semibold shadow-lg shadow-[#315CF5]/30 w-full sm:w-auto"
+              variant="accent"
+              className="w-full sm:w-auto"
               leftIcon={<ClipboardCheck className="h-5 w-5" />}
               onClick={() => navigate('/daily-reports?action=submit')}
             >
@@ -168,8 +165,8 @@ export function MemberDashboardPage() {
               <Button
                 size="sm"
                 variant="ghost"
-                className="bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white justify-center"
-                leftIcon={<PhoneCall className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+                className="bg-white/8 text-[#FEFEFE] hover:bg-white/15 hover:text-[#FDDE81] justify-center"
+                leftIcon={<PhoneCall className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#FCA622]" />}
                 onClick={() => navigate('/students-contacted?action=add')}
               >
                 <span className="truncate">Log Contact</span>
@@ -177,8 +174,8 @@ export function MemberDashboardPage() {
               <Button
                 size="sm"
                 variant="ghost"
-                className="bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white justify-center"
-                leftIcon={<Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+                className="bg-white/8 text-[#FEFEFE] hover:bg-white/15 hover:text-[#FDDE81] justify-center"
+                leftIcon={<Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#FCA622]" />}
                 onClick={() => navigate('/registrations?action=add')}
               >
                 <span className="truncate">Log Reg</span>
@@ -314,7 +311,7 @@ export function MemberDashboardPage() {
                   <div
                     key={ev.id}
                     onClick={() => navigate(`/programs/${ev.id}`)}
-                    className="rounded-xl border border-slate-100 p-3.5 hover:border-[#315CF5]/30 transition-colors cursor-pointer"
+                    className="rounded-xl border border-slate-100 p-3.5 hover:border-[#E9982F]/50 transition-colors cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-sm font-semibold text-[#172033]">{ev.name}</p>

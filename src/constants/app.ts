@@ -2,6 +2,8 @@ import type { UserRole } from '@/types/database';
 
 export const APP_NAME = 'WorkSphere';
 export const APP_TAGLINE = 'One Workspace. Every Team. Every Target.';
+export const PARENT_BRAND = 'Student Forge';
+export const FOOTER_ATTRIBUTION = 'WorkSphere — A Branch of Student Forge';
 export const TIMEZONE = 'Asia/Kolkata';
 
 export const ROLE_LABELS: Record<UserRole, string> = {

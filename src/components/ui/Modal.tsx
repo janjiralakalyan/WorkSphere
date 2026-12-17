@@ -33,18 +33,18 @@ export function Modal({ open, onClose, title, description, size = 'md', children
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div
-        className="fixed inset-0 bg-[#172033]/50 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 bg-[#010B1C]/60 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
       />
       <div
         className={cn(
-          'relative z-10 w-full rounded-t-2xl sm:rounded-2xl border border-slate-200 bg-white shadow-xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden pb-safe',
+          'relative z-10 w-full rounded-t-2xl sm:rounded-2xl border border-slate-200 bg-[#FEFEFE] shadow-xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden pb-safe',
           sizeMap[size]
         )}
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-[#172033]">{title}</h2>
+            <h2 className="text-base font-semibold text-[#010B1C]">{title}</h2>
             {description && <p className="mt-0.5 text-xs text-[#64748B]">{description}</p>}
           </div>
           <button

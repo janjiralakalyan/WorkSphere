@@ -16,7 +16,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Modal } from '@/components/ui/Modal';
 import { Label, Select } from '@/components/ui/Input';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { DashboardSkeleton } from '@/components/ui/LoadingState';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 export function TeamDetailPage() {
@@ -70,7 +70,7 @@ export function TeamDetailPage() {
     };
   }, [data, team, thresholds]);
 
-  if (isLoading) return <PageLoader />;
+  if (isLoading) return <DashboardSkeleton cards={4} />;
   if (!team || !analytics || !data) {
     return (
       <EmptyState
@@ -164,8 +164,8 @@ export function TeamDetailPage() {
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
                   <Tooltip />
-                  <Bar dataKey="completed" name="Verified" fill="#315CF5" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="target" name="Target" fill="#CBD5E1" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="completed" name="Verified" fill="#011E39" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="target" name="Target" fill="#FBCC74" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

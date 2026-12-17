@@ -3,10 +3,10 @@ import { Navigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Database, Eye, EyeOff, Layers, Lock, ShieldCheck, User } from 'lucide-react';
+import { Database, Eye, EyeOff, Lock, ShieldCheck, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { APP_NAME, APP_TAGLINE } from '@/constants/app';
+import { APP_NAME, APP_TAGLINE, FOOTER_ATTRIBUTION, PARENT_BRAND } from '@/constants/app';
 import { Button } from '@/components/ui/Button';
 import { Input, Label } from '@/components/ui/Input';
 
@@ -40,25 +40,25 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] grid lg:grid-cols-2 bg-[#F7F8FC]">
+    <div className="min-h-[100dvh] grid lg:grid-cols-2 bg-[#F4F5F7]">
       {/* Left Brand Panel */}
-      <div className="hidden lg:flex flex-col justify-between bg-[#172033] text-white p-12 relative overflow-hidden">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#315CF5]/20 blur-3xl" />
-        <div className="absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-[#16A36A]/15 blur-3xl" />
+      <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-[#010B1C] via-[#011E39] to-[#182A3A] text-[#FEFEFE] p-12 relative overflow-hidden">
+        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#FCA622]/20 blur-3xl" />
+        <div className="absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-[#FBCC74]/12 blur-3xl" />
 
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#315CF5] shadow-lg shadow-[#315CF5]/30">
-            <Layers className="h-5 w-5 text-white" />
+        <div className="relative z-10 flex items-center gap-3.5">
+          <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-[#FCA622]/40 bg-[#010B1C] shadow-lg shadow-[#FCA622]/20">
+            <img src="/student-forge-logo.png" alt={PARENT_BRAND} className="h-full w-full object-cover" />
           </div>
           <div>
-            <span className="text-lg font-bold tracking-tight">{APP_NAME}</span>
-            <p className="text-xs text-slate-400">Enterprise Operations Suite</p>
+            <span className="text-lg font-bold tracking-tight text-[#FEFEFE]">{APP_NAME}</span>
+            <p className="text-xs font-medium text-[#FBCC74]">A Branch of {PARENT_BRAND}</p>
           </div>
         </div>
 
         <div className="relative z-10 max-w-md space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#16A36A]" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#FCA622]/30 bg-[#FCA622]/10 px-3 py-1 text-xs text-[#FDDE81]">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#FCA622]" />
             Role-based access • IST synced • Live analytics
           </div>
           <h1 className="text-4xl font-bold leading-tight tracking-tight">{APP_TAGLINE}</h1>
@@ -67,36 +67,37 @@ export function LoginPage() {
           </p>
 
           <div className="grid grid-cols-3 gap-3 pt-4">
-            <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
-              <p className="text-xs text-slate-400">Programs</p>
+            <div className="rounded-xl border border-white/10 bg-[#182A3A]/60 p-3.5">
+              <p className="text-xs text-[#FBCC74]">Programs</p>
               <p className="mt-1 text-sm font-semibold">Target-Driven</p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
-              <p className="text-xs text-slate-400">Daily Reports</p>
+            <div className="rounded-xl border border-white/10 bg-[#182A3A]/60 p-3.5">
+              <p className="text-xs text-[#FBCC74]">Daily Reports</p>
               <p className="mt-1 text-sm font-semibold">1-Min Submit</p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
-              <p className="text-xs text-slate-400">Security</p>
+            <div className="rounded-xl border border-white/10 bg-[#182A3A]/60 p-3.5">
+              <p className="text-xs text-[#FBCC74]">Security</p>
               <p className="mt-1 text-sm font-semibold">Supabase RLS</p>
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 text-xs text-slate-400">
-          WorkSphere Internal Platform • Timezone: Asia/Kolkata (IST)
+        <div className="relative z-10 text-xs text-slate-300">
+          {FOOTER_ATTRIBUTION} • Timezone: Asia/Kolkata (IST)
         </div>
       </div>
 
       {/* Right Auth Panel — Login Only */}
-      <div className="flex flex-col items-center justify-center p-4 sm:p-10">
-        <div className="w-full max-w-md space-y-6">
-          <div className="lg:hidden flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#315CF5] text-white">
-              <Layers className="h-5 w-5" />
+      <div className="flex flex-col items-center justify-between p-4 sm:p-10">
+        <div className="hidden sm:block" />
+        <div className="w-full max-w-md space-y-6 my-auto">
+          <div className="lg:hidden flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[#010B1C] to-[#011E39] p-3.5 text-[#FEFEFE] shadow-md">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#FCA622]/40 bg-[#010B1C]">
+              <img src="/student-forge-logo.png" alt={PARENT_BRAND} className="h-full w-full object-cover" />
             </div>
-            <div>
-              <h1 className="text-lg font-bold text-[#172033]">{APP_NAME}</h1>
-              <p className="text-[11px] text-[#64748B]">{APP_TAGLINE}</p>
+            <div className="min-w-0">
+              <h1 className="text-base font-bold tracking-tight">{APP_NAME}</h1>
+              <p className="text-[11px] font-medium text-[#FBCC74]">A Branch of {PARENT_BRAND}</p>
             </div>
           </div>
 
@@ -167,7 +168,7 @@ export function LoginPage() {
                 )}
               </div>
 
-              <Button type="submit" className="w-full" size="lg" loading={submitting} disabled={!isConfigured}>
+              <Button type="submit" variant="accent" className="w-full" size="lg" loading={submitting} disabled={!isConfigured}>
                 Sign In
               </Button>
             </form>
@@ -177,6 +178,10 @@ export function LoginPage() {
             </div>
           </div>
         </div>
+
+        <footer className="mt-6 text-center text-[11px] font-medium text-[#64748B]">
+          {FOOTER_ATTRIBUTION}
+        </footer>
       </div>
     </div>
   );

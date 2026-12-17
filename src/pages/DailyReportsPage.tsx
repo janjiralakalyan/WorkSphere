@@ -24,7 +24,7 @@ import { Badge, getStatusBadgeTone } from '@/components/ui/Badge';
 import { Input, Label, Select, Textarea } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { ListSkeleton } from '@/components/ui/LoadingState';
 
 export function DailyReportsPage() {
   const { profile, isManagement } = useAuth();
@@ -315,7 +315,7 @@ export function DailyReportsPage() {
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <ListSkeleton rows={5} />;
 
   const availableEvents = isManagement
     ? data.events
@@ -444,7 +444,7 @@ export function DailyReportsPage() {
               (rep.status === 'draft' || rep.status === 'rejected' || rep.status === 'revision_required' || rep.allow_revision);
 
             return (
-              <Card key={rep.id} className="hover:border-[#315CF5]/30 transition-colors">
+              <Card key={rep.id} className="hover:border-[#E9982F]/50 transition-colors">
                 <CardContent className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-4">
                   <div className="flex items-start gap-3 min-w-0 flex-1">
                     {isManagement && rep.status === 'submitted' && (
@@ -642,7 +642,7 @@ export function DailyReportsPage() {
 
           <div>
             <Label>Screenshot / Proof Upload (Private Bucket)</Label>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-[#64748B] hover:border-[#315CF5] hover:text-[#315CF5]">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-[#64748B] hover:border-[#E9982F] hover:text-[#011E39]">
               <FileUp className="h-4 w-4" />
               <span>{uploadingProof ? 'Uploading...' : 'Upload PNG, JPG, WEBP or PDF proofs'}</span>
               <input

@@ -33,7 +33,7 @@ import { Input, Label, Select, Textarea } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { ListSkeleton } from '@/components/ui/LoadingState';
 
 const STATUS_LABELS: Record<FollowUpStatus, string> = {
   contacted: 'Contacted',
@@ -416,7 +416,7 @@ export function StudentsContactedPage() {
     exportToCSV(rows, `worksphere-students-contacted-${today}.csv`);
   };
 
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <ListSkeleton rows={5} />;
 
   return (
     <div className="space-y-6">
@@ -582,7 +582,7 @@ export function StudentsContactedPage() {
             );
 
             return (
-              <Card key={student.id} className="hover:border-[#315CF5]/35 transition-colors">
+              <Card key={student.id} className="hover:border-[#E9982F]/50 transition-colors">
                 <CardContent className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 py-4">
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -602,7 +602,7 @@ export function StudentsContactedPage() {
                       {student.student_email && <span>Email: {student.student_email}</span>}
                       {isManagement && (
                         <span>
-                          By: <strong className="text-[#315CF5]">{owner?.full_name || 'Member'}</strong>
+                          By: <strong className="text-[#011E39]">{owner?.full_name || 'Member'}</strong>
                           {owner?.employee_id ? ` (${owner.employee_id})` : ''}
                         </span>
                       )}
@@ -630,10 +630,10 @@ export function StudentsContactedPage() {
                     <a
                       href={`tel:${cleanTel}`}
                       onClick={() => openFollowUpModal(student, 'call')}
-                      className="inline-flex h-8.5 sm:h-8 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#172033] hover:border-[#315CF5] hover:text-[#315CF5] transition-colors"
+                      className="inline-flex h-8.5 sm:h-8 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#010B1C] hover:border-[#E9982F] hover:text-[#011E39] transition-colors"
                       title="Call student & log result"
                     >
-                      <Phone className="h-3.5 w-3.5 text-[#315CF5]" />
+                      <Phone className="h-3.5 w-3.5 text-[#E9982F]" />
                       Call
                     </a>
 
@@ -806,9 +806,9 @@ export function StudentsContactedPage() {
               <span className="text-xs font-medium text-[#64748B] mr-auto">Quick Reach Out:</span>
               <a
                 href={`tel:${cleanPhoneDigits(followUpTarget.phone_number)}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#172033] hover:border-[#315CF5]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#010B1C] hover:border-[#E9982F]"
               >
-                <Phone className="h-3.5 w-3.5 text-[#315CF5]" /> Call Now
+                <Phone className="h-3.5 w-3.5 text-[#E9982F]" /> Call Now
               </a>
               <a
                 href={buildWhatsAppUrl(

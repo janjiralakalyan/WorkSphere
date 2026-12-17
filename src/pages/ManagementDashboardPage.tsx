@@ -55,7 +55,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, getStatusBadgeTone } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Avatar } from '@/components/ui/Avatar';
-import { CardSkeleton } from '@/components/ui/LoadingState';
+import { DashboardSkeleton } from '@/components/ui/LoadingState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 
@@ -244,12 +244,7 @@ export function ManagementDashboardPage() {
   }, [data, dateRange, thresholds, chartGranularity, settings]);
 
   if (isLoading || !computed || !data) {
-    return (
-      <div className="space-y-6">
-        <div className="h-20 animate-pulse rounded-2xl bg-white border border-slate-200" />
-        <CardSkeleton count={8} />
-      </div>
-    );
+    return <DashboardSkeleton cards={8} />;
   }
 
   const quickActions = [
@@ -282,13 +277,13 @@ export function ManagementDashboardPage() {
       <div className="flex flex-col gap-3.5 sm:gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-[0_1px_3px_rgba(23,32,51,0.04)]">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-[#172033]">
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-[#010B1C]">
               {greeting.headline}
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-[#64748B]">{greeting.subline}</p>
           </div>
 
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-slate-100 p-1">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-[#F0F0F1] p-1">
             {(
               [
                 ['today', 'Today'],
@@ -304,8 +299,8 @@ export function ManagementDashboardPage() {
                 onClick={() => setPreset(key)}
                 className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
                   preset === key
-                    ? 'bg-white text-[#315CF5] shadow-2xs font-semibold'
-                    : 'text-[#64748B] hover:text-[#172033]'
+                    ? 'bg-[#011E39] text-[#FEFEFE] shadow-2xs font-semibold'
+                    : 'text-[#64748B] hover:text-[#010B1C]'
                 }`}
               >
                 {label}
@@ -348,7 +343,7 @@ export function ManagementDashboardPage() {
               <Button
                 key={act.label}
                 size="sm"
-                variant={act.primary ? 'primary' : 'outline'}
+                variant={act.primary ? 'accent' : 'outline'}
                 leftIcon={<Icon className="h-3.5 w-3.5" />}
                 title={act.shortcut ? `${act.label} (${act.shortcut})` : act.label}
                 onClick={() => navigate(act.path)}
@@ -439,10 +434,10 @@ export function ManagementDashboardPage() {
       </div>
 
       {/* Smart Attention Strip */}
-      <Card className="border-amber-200/80 bg-gradient-to-r from-amber-50/50 via-white to-white">
+      <Card className="border-[#FCA622]/40 bg-gradient-to-r from-[#FDDE81]/20 via-[#FEFEFE] to-[#FEFEFE]">
         <CardHeader className="py-3.5">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <AlertTriangle className="h-4 w-4 text-[#E9982F]" />
             <CardTitle>Smart Attention Center — Items Requiring Action</CardTitle>
           </div>
           <Badge tone="warning">Live IST Monitoring</Badge>
@@ -451,23 +446,23 @@ export function ManagementDashboardPage() {
           <button
             type="button"
             onClick={() => navigate('/daily-reports')}
-            className="rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-[#315CF5] transition-colors cursor-pointer"
+            className="rounded-xl border border-slate-200 bg-[#FEFEFE] p-3 text-left hover:border-[#E9982F] transition-colors cursor-pointer"
           >
             <p className="text-[11px] text-[#64748B]">Missing Today&apos;s Report</p>
-            <p className="mt-1 text-lg font-bold text-[#172033]">{computed.smartAlerts.missingReports.length}</p>
+            <p className="mt-1 text-lg font-bold text-[#010B1C]">{computed.smartAlerts.missingReports.length}</p>
           </button>
           <button
             type="button"
             onClick={() => navigate('/daily-reports')}
-            className="rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-[#315CF5] transition-colors cursor-pointer"
+            className="rounded-xl border border-slate-200 bg-[#FEFEFE] p-3 text-left hover:border-[#E9982F] transition-colors cursor-pointer"
           >
             <p className="text-[11px] text-[#64748B]">Unapproved Reports</p>
-            <p className="mt-1 text-lg font-bold text-[#F59E0B]">{computed.smartAlerts.unapprovedReports.length}</p>
+            <p className="mt-1 text-lg font-bold text-[#E9982F]">{computed.smartAlerts.unapprovedReports.length}</p>
           </button>
           <button
             type="button"
             onClick={() => navigate('/targets')}
-            className="rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-[#315CF5] transition-colors cursor-pointer"
+            className="rounded-xl border border-slate-200 bg-[#FEFEFE] p-3 text-left hover:border-[#E9982F] transition-colors cursor-pointer"
           >
             <p className="text-[11px] text-[#64748B]">Members Below Target</p>
             <p className="mt-1 text-lg font-bold text-[#EF4444]">{computed.smartAlerts.membersBelowTarget.length}</p>
@@ -475,7 +470,7 @@ export function ManagementDashboardPage() {
           <button
             type="button"
             onClick={() => navigate('/tasks')}
-            className="rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-[#315CF5] transition-colors cursor-pointer"
+            className="rounded-xl border border-slate-200 bg-[#FEFEFE] p-3 text-left hover:border-[#E9982F] transition-colors cursor-pointer"
           >
             <p className="text-[11px] text-[#64748B]">Overdue Tasks</p>
             <p className="mt-1 text-lg font-bold text-[#EF4444]">{computed.smartAlerts.overdueTasks.length}</p>
@@ -483,18 +478,18 @@ export function ManagementDashboardPage() {
           <button
             type="button"
             onClick={() => navigate('/programs')}
-            className="rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-[#315CF5] transition-colors cursor-pointer"
+            className="rounded-xl border border-slate-200 bg-[#FEFEFE] p-3 text-left hover:border-[#E9982F] transition-colors cursor-pointer"
           >
             <p className="text-[11px] text-[#64748B]">Deadlines (&le; 7 Days)</p>
-            <p className="mt-1 text-lg font-bold text-[#315CF5]">{computed.smartAlerts.upcomingDeadlines.length}</p>
+            <p className="mt-1 text-lg font-bold text-[#011E39]">{computed.smartAlerts.upcomingDeadlines.length}</p>
           </button>
           <button
             type="button"
             onClick={() => navigate('/programs')}
-            className="rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-[#315CF5] transition-colors cursor-pointer"
+            className="rounded-xl border border-slate-200 bg-[#FEFEFE] p-3 text-left hover:border-[#E9982F] transition-colors cursor-pointer"
           >
             <p className="text-[11px] text-[#64748B]">Programs Behind</p>
-            <p className="mt-1 text-lg font-bold text-amber-600">{computed.smartAlerts.programsBehind.length}</p>
+            <p className="mt-1 text-lg font-bold text-[#925400]">{computed.smartAlerts.programsBehind.length}</p>
           </button>
         </CardContent>
       </Card>
@@ -507,14 +502,14 @@ export function ManagementDashboardPage() {
               <CardTitle>Registration Velocity (Verified vs Reported)</CardTitle>
               <CardDescription>Verified records are separated from unverified reported counts</CardDescription>
             </div>
-            <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs">
+            <div className="flex rounded-lg bg-[#F0F0F1] p-0.5 text-xs">
               {(['daily', 'weekly', 'monthly'] as const).map((g) => (
                 <button
                   key={g}
                   type="button"
                   onClick={() => setChartGranularity(g)}
                   className={`rounded-md px-2.5 py-1 capitalize cursor-pointer ${
-                    chartGranularity === g ? 'bg-white font-semibold text-[#315CF5] shadow-2xs' : 'text-[#64748B]'
+                    chartGranularity === g ? 'bg-[#011E39] font-semibold text-[#FEFEFE] shadow-2xs' : 'text-[#64748B]'
                   }`}
                 >
                   {g}
@@ -527,8 +522,8 @@ export function ManagementDashboardPage() {
               <AreaChart data={computed.chartSeries}>
                 <defs>
                   <linearGradient id="verifiedFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#315CF5" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#315CF5" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#FCA622" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#FCA622" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -547,7 +542,7 @@ export function ManagementDashboardPage() {
                   type="monotone"
                   dataKey="verified"
                   name="Verified"
-                  stroke="#315CF5"
+                  stroke="#011E39"
                   strokeWidth={2.5}
                   fill="url(#verifiedFill)"
                 />
@@ -562,7 +557,7 @@ export function ManagementDashboardPage() {
               <CardTitle>Program-Wise Comparison</CardTitle>
               <CardDescription>Verified registrations vs target per program</CardDescription>
             </div>
-            <BarChart3 className="h-4 w-4 text-[#64748B]" />
+            <BarChart3 className="h-4 w-4 text-[#E9982F]" />
           </CardHeader>
           <CardContent className="h-60 sm:h-72">
             {computed.programComparison.length === 0 ? (
@@ -570,7 +565,7 @@ export function ManagementDashboardPage() {
                 title="No programs yet"
                 description="Create your first program to compare registration performance."
                 action={
-                  <Button size="sm" onClick={() => navigate('/programs?action=create')}>
+                  <Button size="sm" variant="accent" onClick={() => navigate('/programs?action=create')}>
                     + Create Event
                   </Button>
                 }
@@ -582,8 +577,8 @@ export function ManagementDashboardPage() {
                   <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
                   <Tooltip />
-                  <Bar dataKey="verified" name="Verified" fill="#315CF5" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="target" name="Target" fill="#CBD5E1" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="verified" name="Verified" fill="#011E39" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="target" name="Target" fill="#FBCC74" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -614,7 +609,7 @@ export function ManagementDashboardPage() {
                 <div
                   key={tp.team.id}
                   onClick={() => navigate(`/teams/${tp.team.id}`)}
-                  className="rounded-xl border border-slate-100 p-3.5 hover:border-[#315CF5]/30 transition-colors cursor-pointer"
+                  className="rounded-xl border border-slate-100 p-3.5 hover:border-[#E9982F]/50 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div>
@@ -806,7 +801,7 @@ export function ManagementDashboardPage() {
                         <p className="truncate text-xs font-semibold text-[#172033]">
                           {m.full_name}{' '}
                           {m.employee_id && (
-                            <span className="font-mono text-[10px] text-[#315CF5]">({m.employee_id})</span>
+                            <span className="font-mono text-[10px] text-[#925400]">({m.employee_id})</span>
                           )}
                         </p>
                         <p className="truncate text-[11px] text-[#64748B]">

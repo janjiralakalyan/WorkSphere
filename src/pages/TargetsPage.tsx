@@ -16,7 +16,7 @@ import { Input, Label, Select } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { CardGridSkeleton } from '@/components/ui/LoadingState';
 
 export function TargetsPage() {
   const { profile, settings, isManagement } = useAuth();
@@ -183,7 +183,7 @@ export function TargetsPage() {
     invalidate();
   };
 
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <CardGridSkeleton count={4} />;
 
   const activeMembers = data.profiles.filter((p) => p.role === 'member' && p.status === 'active');
 
@@ -217,7 +217,7 @@ export function TargetsPage() {
             onClick={() => setScopeFilter(sc)}
             className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium capitalize cursor-pointer ${
               scopeFilter === sc
-                ? 'bg-[#315CF5] text-white'
+                ? 'bg-[#011E39] text-[#FEFEFE]'
                 : 'bg-white border border-slate-200 text-[#64748B] hover:text-[#172033]'
             }`}
           >

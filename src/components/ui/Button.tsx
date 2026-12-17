@@ -2,7 +2,7 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success';
+type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success';
 type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -14,11 +14,13 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-[#315CF5] text-white hover:bg-[#254EDB] shadow-sm focus-visible:ring-[#315CF5]',
-  secondary: 'bg-[#172033] text-white hover:bg-[#23304C] shadow-sm focus-visible:ring-[#172033]',
+  primary: 'bg-[#011E39] text-[#FEFEFE] hover:bg-[#182A3A] shadow-sm focus-visible:ring-[#FCA622]',
+  accent:
+    'bg-gradient-to-r from-[#FCA622] to-[#E9982F] text-[#010B1C] font-semibold hover:brightness-105 shadow-sm shadow-[#FCA622]/25 focus-visible:ring-[#FCA622]',
+  secondary: 'bg-[#182A3A] text-[#FEFEFE] hover:bg-[#011E39] shadow-sm focus-visible:ring-[#011E39]',
   outline:
-    'border border-slate-200 bg-white text-[#172033] hover:bg-slate-50 shadow-2xs focus-visible:ring-[#315CF5]',
-  ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-[#172033] focus-visible:ring-slate-400',
+    'border border-slate-200 bg-[#FEFEFE] text-[#010B1C] hover:bg-[#F0F0F1] hover:border-[#011E39]/25 shadow-2xs focus-visible:ring-[#FCA622]',
+  ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-[#010B1C] focus-visible:ring-slate-400',
   danger: 'bg-[#EF4444] text-white hover:bg-red-600 shadow-sm focus-visible:ring-[#EF4444]',
   success: 'bg-[#16A36A] text-white hover:bg-emerald-700 shadow-sm focus-visible:ring-[#16A36A]',
 };

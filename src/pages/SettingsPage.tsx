@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input, Label } from '@/components/ui/Input';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { Skeleton } from '@/components/ui/LoadingState';
 
 export function SettingsPage() {
   const { profile, settings, isAdmin, refreshSettings } = useAuth();
@@ -67,7 +67,7 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <SettingsIcon className="h-4 w-4 text-[#315CF5]" />
+            <SettingsIcon className="h-4 w-4 text-[#E9982F]" />
             <div>
               <CardTitle>Organization & Target Threshold Configuration</CardTitle>
               <CardDescription>
@@ -177,7 +177,11 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent>
           {logsLoading ? (
-            <PageLoader message="Loading audit logs..." />
+            <div className="space-y-2.5 py-2">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-10 w-full rounded-lg" />
+              ))}
+            </div>
           ) : logs.length === 0 ? (
             <p className="text-xs text-[#64748B] py-4">No audit events recorded yet.</p>
           ) : (

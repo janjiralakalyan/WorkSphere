@@ -20,7 +20,7 @@ import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { CardGridSkeleton } from '@/components/ui/LoadingState';
 
 const teamSchema = z.object({
   name: z.string().min(2, 'Team name is required'),
@@ -186,7 +186,7 @@ export function TeamsPage() {
     invalidate();
   };
 
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <CardGridSkeleton count={6} />;
 
   const activeUsers = data.profiles.filter((p) => p.status === 'active');
 
@@ -245,13 +245,13 @@ export function TeamsPage() {
             const metrics = calculateTargetMetrics(completed, target, thresholds);
 
             return (
-              <Card key={team.id} className="flex flex-col justify-between hover:border-[#315CF5]/40 transition-all">
+              <Card key={team.id} className="flex flex-col justify-between hover:border-[#E9982F]/50 transition-all">
                 <CardContent className="space-y-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3
                         onClick={() => navigate(`/teams/${team.id}`)}
-                        className="text-base font-bold text-[#172033] hover:text-[#315CF5] cursor-pointer"
+                        className="text-base font-bold text-[#010B1C] hover:text-[#E9982F] cursor-pointer"
                       >
                         {team.name}
                       </h3>

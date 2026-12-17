@@ -39,7 +39,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Input, Label, Select, Textarea } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { TableSkeleton } from '@/components/ui/LoadingState';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 const createMemberSchema = z.object({
@@ -329,7 +329,7 @@ export function MembersPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <TableSkeleton rows={6} />;
 
   const columns: ColumnDef<Profile>[] = [
     {
@@ -418,7 +418,7 @@ export function MembersPage() {
             type="button"
             title="Activity Timeline"
             onClick={() => setHistoryMember(r)}
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-[#315CF5] cursor-pointer"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-[#011E39] cursor-pointer"
           >
             <Activity className="h-3.5 w-3.5" />
           </button>
@@ -623,9 +623,9 @@ export function MembersPage() {
         size="md"
       >
         <form onSubmit={createForm.handleSubmit(onCreateSubmit)} className="space-y-4">
-          <div className="flex items-center justify-between rounded-xl border border-[#315CF5]/25 bg-[#315CF5]/8 px-4 py-2.5 text-xs">
-            <span className="font-medium text-[#172033]">Next Auto-Assigned Employee ID</span>
-            <span className="rounded-md bg-white px-2.5 py-1 font-mono font-bold text-[#315CF5] shadow-2xs">
+          <div className="flex items-center justify-between rounded-xl border border-[#FCA622]/40 bg-[#FCA622]/12 px-4 py-2.5 text-xs">
+            <span className="font-medium text-[#010B1C]">Next Auto-Assigned Employee ID</span>
+            <span className="rounded-md bg-[#011E39] px-2.5 py-1 font-mono font-bold text-[#FCA622] shadow-2xs">
               {previewEmpId}
             </span>
           </div>
@@ -672,7 +672,7 @@ export function MembersPage() {
                 <button
                   type="button"
                   onClick={() => createForm.setValue('password', generateTempPassword())}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#315CF5] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#011E39] hover:text-[#E9982F] hover:underline cursor-pointer"
                 >
                   <RefreshCw className="h-3 w-3" /> Auto-Generate
                 </button>
@@ -715,7 +715,7 @@ export function MembersPage() {
           </div>
 
           <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-[#64748B]">
-            <Shield className="h-4 w-4 text-[#315CF5] shrink-0" />
+            <Shield className="h-4 w-4 text-[#E9982F] shrink-0" />
             <span>
               The employee can sign in immediately on the Login page using either their <strong>Email</strong> or Employee ID (<strong>{previewEmpId}</strong>) and this password.
             </span>
@@ -857,7 +857,7 @@ export function MembersPage() {
               <button
                 type="button"
                 onClick={() => setNewPasswordInput(generateTempPassword())}
-                className="text-[11px] font-medium text-[#315CF5] hover:underline cursor-pointer"
+                className="text-[11px] font-medium text-[#011E39] hover:text-[#E9982F] hover:underline cursor-pointer"
               >
                 Generate
               </button>

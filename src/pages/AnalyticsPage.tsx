@@ -26,7 +26,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { StatCard } from '@/components/ui/StatCard';
 import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { DashboardSkeleton } from '@/components/ui/LoadingState';
 
 export function AnalyticsPage() {
   const { profile, settings, isManagement } = useAuth();
@@ -141,7 +141,7 @@ export function AnalyticsPage() {
     };
   }, [data, profile, isManagement, selectedMemberId, dateRange, thresholds]);
 
-  if (isLoading || !analytics || !data) return <PageLoader />;
+  if (isLoading || !analytics || !data) return <DashboardSkeleton cards={4} />;
 
   return (
     <div className="space-y-6">
@@ -182,7 +182,7 @@ export function AnalyticsPage() {
                 type="button"
                 onClick={() => setPreset(k)}
                 className={`rounded-lg px-3 py-1 font-medium cursor-pointer ${
-                  preset === k ? 'bg-[#315CF5] text-white' : 'text-[#64748B]'
+                  preset === k ? 'bg-[#011E39] text-[#FEFEFE]' : 'text-[#64748B]'
                 }`}
               >
                 {lbl}
@@ -240,7 +240,7 @@ export function AnalyticsPage() {
               <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
               <Tooltip />
               <Area type="monotone" dataKey="reported" name="Reported" stroke="#94A3B8" fill="transparent" strokeDasharray="4 4" />
-              <Area type="monotone" dataKey="verified" name="Verified" stroke="#315CF5" fill="#315CF5" fillOpacity={0.2} />
+              <Area type="monotone" dataKey="verified" name="Verified" stroke="#011E39" fill="#FCA622" fillOpacity={0.22} />
             </AreaChart>
           </ResponsiveContainer>
         </CardContent>
@@ -260,8 +260,8 @@ export function AnalyticsPage() {
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
                   <Tooltip />
-                  <Bar dataKey="verified" name="Verified" fill="#315CF5" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="target" name="Target" fill="#CBD5E1" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="verified" name="Verified" fill="#011E39" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="target" name="Target" fill="#FBCC74" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>

@@ -8,9 +8,9 @@ interface ProgressBarProps {
 }
 
 const barColors = {
-  primary: 'bg-[#315CF5]',
+  primary: 'bg-gradient-to-r from-[#011E39] via-[#182A3A] to-[#FCA622]',
   success: 'bg-[#16A36A]',
-  warning: 'bg-[#F59E0B]',
+  warning: 'bg-[#FCA622]',
   danger: 'bg-[#EF4444]',
 };
 

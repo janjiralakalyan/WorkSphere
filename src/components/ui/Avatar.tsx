@@ -61,7 +61,7 @@ export function Avatar({ name, avatarPath, size = 'md', className }: AvatarProps
   return (
     <div
       className={cn(
-        'flex items-center justify-center rounded-full bg-[#315CF5]/12 font-semibold text-[#315CF5] shrink-0',
+        'flex items-center justify-center rounded-full bg-[#011E39] font-semibold text-[#FBCC74] shrink-0',
         sizes[size],
         className
       )}

@@ -28,7 +28,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { Button } from '@/components/ui/Button';
 import { Badge, getStatusBadgeTone } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { DashboardSkeleton } from '@/components/ui/LoadingState';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 export function ProgramDetailPage() {
@@ -113,7 +113,7 @@ export function ProgramDetailPage() {
     };
   }, [data, event, thresholds]);
 
-  if (isLoading) return <PageLoader />;
+  if (isLoading) return <DashboardSkeleton cards={4} />;
   if (!event || !analytics || !data) {
     return (
       <EmptyState
@@ -231,7 +231,7 @@ export function ProgramDetailPage() {
               <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
               <Tooltip />
               <Area type="monotone" dataKey="reported" name="Reported" stroke="#94A3B8" fill="transparent" strokeDasharray="4 4" />
-              <Area type="monotone" dataKey="verified" name="Verified" stroke="#315CF5" fill="#315CF5" fillOpacity={0.18} />
+              <Area type="monotone" dataKey="verified" name="Verified" stroke="#011E39" fill="#FCA622" fillOpacity={0.22} />
             </AreaChart>
           </ResponsiveContainer>
         </CardContent>

@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input, Label, Select, Textarea } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { ListSkeleton } from '@/components/ui/LoadingState';
 
 export function NotificationsPage() {
   const { profile, isManagement } = useAuth();
@@ -178,7 +178,7 @@ export function NotificationsPage() {
     }
   };
 
-  if (isLoading || workspaceLoading) return <PageLoader />;
+  if (isLoading || workspaceLoading) return <ListSkeleton rows={5} />;
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
@@ -234,7 +234,7 @@ export function NotificationsPage() {
             {workspace.announcements.slice(0, 5).map((ann) => {
               const sender = workspace.profiles.find((p) => p.id === ann.created_by);
               return (
-                <div key={ann.id} className="rounded-xl border border-[#315CF5]/20 bg-[#315CF5]/5 p-3.5">
+                <div key={ann.id} className="rounded-xl border border-[#FCA622]/35 bg-[#FCA622]/10 p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-[#172033]">{ann.title}</span>
                     <Badge tone="primary">{ann.audience_type || 'all'}</Badge>
@@ -266,7 +266,7 @@ export function NotificationsPage() {
             onClick={() => setReadFilter(key)}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
               readFilter === key
-                ? 'bg-[#315CF5] text-white'
+                ? 'bg-[#011E39] text-[#FEFEFE]'
                 : 'bg-white border border-slate-200 text-[#64748B] hover:text-[#172033]'
             }`}
           >
@@ -291,12 +291,12 @@ export function NotificationsPage() {
               className={`flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-3 rounded-xl border p-3.5 sm:p-4 cursor-pointer transition-colors ${
                 n.is_read
                   ? 'border-slate-200 bg-white hover:bg-slate-50'
-                  : 'border-[#315CF5]/40 bg-[#315CF5]/[0.04] hover:bg-[#315CF5]/[0.07]'
+                  : 'border-[#E9982F]/50 bg-[#FCA622]/[0.07] hover:bg-[#FCA622]/[0.12]'
               }`}
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  {!n.is_read && <span className="h-2 w-2 rounded-full bg-[#315CF5]" />}
+                  {!n.is_read && <span className="h-2 w-2 rounded-full bg-[#FCA622]" />}
                   <span className="text-sm font-semibold text-[#172033]">{n.title}</span>
                   <Badge>{(n.type || 'notification').replace(/_/g, ' ')}</Badge>
                 </div>

@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { DataTable, type ColumnDef } from '@/components/ui/DataTable';
-import { PageLoader } from '@/components/ui/LoadingState';
+import { TableSkeleton } from '@/components/ui/LoadingState';
 
 type ReportType =
   | 'daily_activity'
@@ -233,7 +233,7 @@ export function ReportsCenterPage() {
       }));
   }, [data, reportType, range, eventFilter, thresholds]);
 
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <TableSkeleton rows={6} />;
 
   const keys = reportRows.length > 0 ? Object.keys(reportRows[0]) : [];
   const columns: ColumnDef<Record<string, unknown>>[] = keys.map((k) => ({

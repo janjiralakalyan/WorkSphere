@@ -148,9 +148,9 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] p-4">
-      <div className="fixed inset-0 bg-[#172033]/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] sm:pt-[12vh] p-3 sm:p-4">
+      <div className="fixed inset-0 bg-[#010B1C]/60 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-[#FEFEFE] shadow-2xl">
         <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
           <Search className="h-4 w-4 text-slate-400 shrink-0" />
           <input
@@ -187,11 +187,11 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
                   }}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#315CF5]/10 text-[#315CF5]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#011E39] text-[#FCA622]">
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-[#172033]">{item.title}</p>
+                    <p className="truncate text-sm font-medium text-[#010B1C]">{item.title}</p>
                     <p className="truncate text-xs text-[#64748B]">{item.subtitle}</p>
                   </div>
                   <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">

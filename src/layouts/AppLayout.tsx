@@ -7,7 +7,6 @@ import {
   CheckSquare,
   ClipboardCheck,
   FileSpreadsheet,
-  Layers,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -25,7 +24,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotifications, useNotificationsRealtime } from '@/hooks/useWorkspaceData';
-import { APP_NAME, MANAGEMENT_NAV, MEMBER_NAV, ROLE_LABELS } from '@/constants/app';
+import {
+  APP_NAME,
+  FOOTER_ATTRIBUTION,
+  MANAGEMENT_NAV,
+  MEMBER_NAV,
+  PARENT_BRAND,
+  ROLE_LABELS,
+} from '@/constants/app';
 import { formatDayAndFullDateIST } from '@/utils/ist';
 import { cn } from '@/utils/cn';
 import { Avatar } from '@/components/ui/Avatar';
@@ -115,15 +121,19 @@ export function AppLayout() {
     : navItems;
 
   const SidebarContent = (
-    <div className="flex h-full flex-col bg-[#172033] text-slate-300">
-      <div className="flex items-center justify-between px-5 py-5 border-b border-white/10">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#315CF5] text-white shadow-md shadow-[#315CF5]/30">
-            <Layers className="h-5 w-5" />
+    <div className="flex h-full flex-col bg-gradient-to-b from-[#010B1C] via-[#011E39] to-[#010B1C] text-slate-300">
+      <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#FCA622]/35 bg-[#010B1C] shadow-md shadow-[#FCA622]/15">
+            <img
+              src="/student-forge-logo.png"
+              alt={PARENT_BRAND}
+              className="h-full w-full object-cover"
+            />
           </div>
-          <div>
-            <span className="text-base font-bold tracking-tight text-white">{APP_NAME}</span>
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">
+          <div className="min-w-0">
+            <span className="text-base font-bold tracking-tight text-[#FEFEFE]">{APP_NAME}</span>
+            <p className="truncate text-[10px] font-medium uppercase tracking-wider text-[#FBCC74]">
               {profile ? ROLE_LABELS[profile.role] : 'Workspace'}
             </p>
           </div>
@@ -150,52 +160,64 @@ export function AppLayout() {
                 cn(
                   'group flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all',
                   isActive
-                    ? 'bg-[#315CF5] text-white shadow-sm shadow-[#315CF5]/25'
-                    : 'text-slate-300 hover:bg-white/8 hover:text-white'
+                    ? 'bg-gradient-to-r from-[#FCA622] to-[#E9982F] text-[#010B1C] font-semibold shadow-sm shadow-[#FCA622]/25'
+                    : 'text-slate-300 hover:bg-white/8 hover:text-[#FEFEFE]'
                 )
               }
             >
-              <span className="flex items-center gap-3 min-w-0">
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
-              </span>
-              {item.path === '/notifications' && unreadCount > 0 && (
-                <span className="rounded-full bg-[#EF4444] px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                  {unreadCount}
-                </span>
-              )}
-              {item.shortcut && (
-                <span className="hidden xl:inline text-[10px] text-slate-400 group-hover:text-slate-200">
-                  {item.shortcut}
-                </span>
+              {({ isActive }) => (
+                <>
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-[#010B1C]' : 'text-[#FBCC74]/85')} />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.path === '/notifications' && unreadCount > 0 && (
+                    <span className="rounded-full bg-[#EF4444] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
+                  {item.shortcut && (
+                    <span
+                      className={cn(
+                        'hidden xl:inline text-[10px]',
+                        isActive ? 'text-[#010B1C]/75' : 'text-slate-400 group-hover:text-slate-200'
+                      )}
+                    >
+                      {item.shortcut}
+                    </span>
+                  )}
+                </>
               )}
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="border-t border-white/10 p-3">
-        <div className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5">
+      <div className="border-t border-white/10 p-3 space-y-2.5">
+        <div className="flex items-center gap-3 rounded-xl bg-[#182A3A]/70 border border-white/5 px-3 py-2.5">
           <Avatar name={profile?.full_name || 'User'} avatarPath={profile?.avatar_url} size="sm" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-white">{profile?.full_name}</p>
-            <p className="truncate text-[11px] text-slate-400">{profile?.employee_id || profile?.email}</p>
+            <p className="truncate text-xs font-semibold text-[#FEFEFE]">{profile?.full_name}</p>
+            <p className="truncate text-[11px] text-[#FBCC74]/80">{profile?.employee_id || profile?.email}</p>
           </div>
           <button
             type="button"
             onClick={signOut}
             title="Sign Out"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-[#FCA622] transition-colors cursor-pointer"
           >
             <LogOut className="h-4 w-4" />
           </button>
         </div>
+        <p className="text-center text-[10px] font-medium tracking-wide text-slate-400">
+          {FOOTER_ATTRIBUTION}
+        </p>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-[100dvh] flex bg-[#F7F8FC] text-[#172033]">
+    <div className="min-h-[100dvh] flex bg-[#F4F5F7] text-[#010B1C]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {SidebarContent}
@@ -212,12 +234,12 @@ export function AppLayout() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/80 bg-white/95 backdrop-blur px-3 sm:px-6 py-2.5 sm:py-3">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/80 bg-[#FEFEFE]/95 backdrop-blur px-3 sm:px-6 py-2.5 sm:py-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden shrink-0 rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
+              className="lg:hidden shrink-0 rounded-xl border border-slate-200 p-2 text-[#011E39] hover:bg-slate-50 cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
@@ -226,9 +248,9 @@ export function AppLayout() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 sm:px-3 py-1.5 text-xs text-[#64748B] hover:border-slate-300 hover:bg-white transition-colors min-w-0 flex-1 sm:flex-initial sm:w-72 cursor-pointer"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#F4F5F7] px-2.5 sm:px-3 py-1.5 text-xs text-[#64748B] hover:border-[#E9982F]/50 hover:bg-white transition-colors min-w-0 flex-1 sm:flex-initial sm:w-72 cursor-pointer"
             >
-              <Search className="h-3.5 w-3.5 shrink-0" />
+              <Search className="h-3.5 w-3.5 shrink-0 text-[#011E39]" />
               <span className="truncate">Search WorkSphere...</span>
               <kbd className="ml-auto hidden sm:inline rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-mono text-slate-500">
                 Ctrl K
@@ -238,7 +260,7 @@ export function AppLayout() {
 
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <div className="hidden md:flex flex-col items-end text-right mr-1">
-              <span className="text-xs font-semibold text-[#172033]">{dayName}</span>
+              <span className="text-xs font-semibold text-[#010B1C]">{dayName}</span>
               <span className="text-[11px] text-[#64748B]">{fullDate} (IST)</span>
             </div>
 
@@ -246,7 +268,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={() => navigate('/daily-reports?action=submit')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#315CF5] px-2.5 sm:px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#254EDB] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FCA622] to-[#E9982F] px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#010B1C] shadow-sm shadow-[#FCA622]/25 hover:brightness-105 transition-all cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">SUBMIT TODAY&apos;S WORK</span>
@@ -257,7 +279,7 @@ export function AppLayout() {
                 type="button"
                 onClick={() => navigate('/programs?action=create')}
                 title="Create Event (Alt+N)"
-                className="inline-flex items-center gap-1 sm:gap-1.5 rounded-xl bg-[#315CF5] px-2.5 sm:px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#254EDB] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 sm:gap-1.5 rounded-xl bg-gradient-to-r from-[#FCA622] to-[#E9982F] px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#010B1C] shadow-sm shadow-[#FCA622]/25 hover:brightness-105 transition-all cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Create Event</span>
@@ -268,7 +290,7 @@ export function AppLayout() {
             <button
               type="button"
               onClick={() => navigate('/notifications')}
-              className="relative rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="relative rounded-xl border border-slate-200 p-2 text-[#011E39] hover:bg-slate-50 transition-colors cursor-pointer"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
@@ -286,7 +308,7 @@ export function AppLayout() {
               aria-label="Account"
             >
               <Avatar name={profile?.full_name || 'User'} avatarPath={profile?.avatar_url} size="xs" />
-              <span className="hidden sm:inline text-xs font-medium text-[#172033] max-w-[110px] truncate">
+              <span className="hidden sm:inline text-xs font-medium text-[#010B1C] max-w-[110px] truncate">
                 {profile?.full_name.split(' ')[0]}
               </span>
             </button>
@@ -294,17 +316,36 @@ export function AppLayout() {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-3.5 sm:p-6 lg:p-7 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-8 max-w-[1440px] w-full mx-auto min-w-0">
-          <ErrorBoundary key={location.pathname}>
-            <Outlet />
-          </ErrorBoundary>
+        <main className="flex-1 flex flex-col p-3.5 sm:p-6 lg:p-7 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-6 max-w-[1440px] w-full mx-auto min-w-0">
+          <div className="flex-1">
+            <ErrorBoundary key={location.pathname}>
+              <Outlet />
+            </ErrorBoundary>
+          </div>
+
+          {/* Brand Footer */}
+          <footer className="mt-8 border-t border-slate-200/80 pt-4 pb-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
+            <div className="flex items-center gap-2">
+              <img
+                src="/student-forge-logo.png"
+                alt={PARENT_BRAND}
+                className="h-5 w-5 rounded-md object-cover border border-[#011E39]/20"
+              />
+              <span className="font-semibold text-[#011E39]">{APP_NAME}</span>
+              <span className="text-slate-300">•</span>
+              <span className="font-medium text-[#925400]">A Branch of {PARENT_BRAND}</span>
+            </div>
+            <span className="text-[11px] text-[#64748B]">
+              Timezone: Asia/Kolkata (IST) • Real-time Synced
+            </span>
+          </footer>
         </main>
       </div>
 
       {/* Universal Mobile Bottom Navigation Bar (All Roles) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(23,32,51,0.06)] pb-safe lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-200/90 bg-[#FEFEFE]/95 backdrop-blur-md shadow-[0_-4px_24px_rgba(1,11,28,0.08)] pb-safe lg:hidden"
       >
         <div className="grid grid-cols-5 items-center px-1.5 pt-1.5 pb-1.5">
           {bottomNavItems.map((item) => {
@@ -317,7 +358,7 @@ export function AppLayout() {
                 className={({ isActive }) =>
                   cn(
                     'flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition-all min-h-[48px]',
-                    isActive ? 'text-[#315CF5]' : 'text-[#64748B] active:scale-95'
+                    isActive ? 'text-[#011E39]' : 'text-[#64748B] active:scale-95'
                   )
                 }
               >
@@ -328,10 +369,10 @@ export function AppLayout() {
                         'flex h-7 w-11 items-center justify-center rounded-full transition-colors',
                         item.featured
                           ? isActive
-                            ? 'bg-[#315CF5] text-white shadow-sm shadow-[#315CF5]/30'
-                            : 'bg-[#315CF5]/12 text-[#315CF5]'
+                            ? 'bg-gradient-to-br from-[#FCA622] to-[#E9982F] text-[#010B1C] shadow-sm shadow-[#FCA622]/35'
+                            : 'bg-[#FCA622]/18 text-[#925400]'
                           : isActive
-                          ? 'bg-[#315CF5]/12 text-[#315CF5]'
+                          ? 'bg-[#FCA622]/22 text-[#011E39]'
                           : 'text-current'
                       )}
                     >
@@ -349,13 +390,13 @@ export function AppLayout() {
             onClick={() => setMoreOpen((prev) => !prev)}
             className={cn(
               'relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition-all min-h-[48px] cursor-pointer',
-              moreOpen ? 'text-[#315CF5]' : 'text-[#64748B] active:scale-95'
+              moreOpen ? 'text-[#011E39]' : 'text-[#64748B] active:scale-95'
             )}
           >
             <span
               className={cn(
                 'relative flex h-7 w-11 items-center justify-center rounded-full transition-colors',
-                moreOpen ? 'bg-[#315CF5]/12 text-[#315CF5]' : ''
+                moreOpen ? 'bg-[#FCA622]/22 text-[#011E39]' : ''
               )}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -372,10 +413,10 @@ export function AppLayout() {
       {moreOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end">
           <div
-            className="fixed inset-0 bg-[#172033]/50 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#010B1C]/60 backdrop-blur-[2px]"
             onClick={() => setMoreOpen(false)}
           />
-          <div className="relative z-10 rounded-t-3xl bg-white border-t border-slate-200 shadow-2xl max-h-[84dvh] flex flex-col overflow-hidden pb-safe">
+          <div className="relative z-10 rounded-t-3xl bg-[#FEFEFE] border-t border-slate-200 shadow-2xl max-h-[84dvh] flex flex-col overflow-hidden pb-safe">
             <div className="flex justify-center pt-2.5 pb-1">
               <span className="h-1 w-10 rounded-full bg-slate-300" />
             </div>
@@ -392,7 +433,7 @@ export function AppLayout() {
               >
                 <Avatar name={profile?.full_name || 'User'} avatarPath={profile?.avatar_url} size="sm" />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-[#172033]">{profile?.full_name}</p>
+                  <p className="truncate text-sm font-bold text-[#010B1C]">{profile?.full_name}</p>
                   <p className="truncate text-[11px] text-[#64748B]">
                     {profile ? ROLE_LABELS[profile.role] : 'Workspace'}
                     {profile?.employee_id ? ` • ${profile.employee_id}` : ''}
@@ -437,8 +478,8 @@ export function AppLayout() {
                         cn(
                           'relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition-all min-h-[76px]',
                           isActive
-                            ? 'border-[#315CF5] bg-[#315CF5]/8 text-[#315CF5]'
-                            : 'border-slate-200/80 bg-slate-50/60 text-[#172033] active:scale-[0.98]'
+                            ? 'border-[#E9982F] bg-[#FCA622]/15 text-[#011E39] font-semibold'
+                            : 'border-slate-200/80 bg-[#F4F5F7]/70 text-[#010B1C] active:scale-[0.98]'
                         )
                       }
                     >
@@ -455,6 +496,9 @@ export function AppLayout() {
                   );
                 })}
               </div>
+              <p className="mt-4 text-center text-[10px] font-medium text-[#64748B]">
+                {FOOTER_ATTRIBUTION}
+              </p>
             </div>
           </div>
         </div>
