@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { APP_NAME, APP_TAGLINE, FOOTER_ATTRIBUTION, PARENT_BRAND } from '@/constants/app';
+import { APP_NAME, FOOTER_ATTRIBUTION, PARENT_BRAND } from '@/constants/app';
 import { Button } from '@/components/ui/Button';
 import { LottiePlayer } from '@/components/ui/LottiePlayer';
 import forgeNetworkLottie from '@/assets/forge-network-lottie.json';
@@ -85,27 +85,20 @@ export function LoginPage() {
       {/* Left Showcase Column (Desktop) */}
       <section className="hidden lg:flex lg:col-span-7 relative z-10 flex-col justify-between p-10 xl:p-14 border-r border-white/8">
         {/* Top Wordmark */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <img
-              src="/student-forge-logo.png"
-              alt={PARENT_BRAND}
-              className="h-11 w-11 rounded-xl object-cover ring-1 ring-[#FCA622]/35 shadow-lg shadow-[#FCA622]/10"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold tracking-tight text-[#FEFEFE]">{APP_NAME}</span>
-                <span className="rounded-full border border-[#FCA622]/30 bg-[#FCA622]/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FBCC74]">
-                  {PARENT_BRAND}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">A Branch of {PARENT_BRAND}</p>
+        <div className="flex items-center gap-3.5">
+          <img
+            src="/student-forge-logo.png"
+            alt={PARENT_BRAND}
+            className="h-11 w-11 rounded-xl object-cover ring-1 ring-[#FCA622]/35 shadow-lg shadow-[#FCA622]/10"
+          />
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-lg font-bold tracking-tight text-[#FEFEFE]">{APP_NAME}</span>
+              <span className="rounded-full border border-[#FCA622]/30 bg-[#FCA622]/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FBCC74]">
+                {PARENT_BRAND}
+              </span>
             </div>
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#011E39]/80 px-3 py-1 text-[11px] text-slate-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#16A36A] animate-pulse" />
-            IST Real-Time Sync
+            <p className="text-xs text-slate-400">A Branch of {PARENT_BRAND}</p>
           </div>
         </div>
 
@@ -129,10 +122,6 @@ export function LoginPage() {
           </div>
 
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA622]/25 bg-[#011E39]/85 px-3 py-1 text-xs font-medium text-[#FDDE81]">
-              <Sparkles className="h-3.5 w-3.5 text-[#FCA622]" />
-              {APP_TAGLINE}
-            </div>
             <h1 className="text-4xl xl:text-[42px] font-extrabold leading-[1.12] tracking-tight text-[#FEFEFE]">
               Lead every team.{' '}
               <span className="bg-gradient-to-r from-[#FDDE81] via-[#FCA622] to-[#E9982F] bg-clip-text text-transparent">
@@ -162,9 +151,8 @@ export function LoginPage() {
         </div>
 
         {/* Left Footer */}
-        <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="text-xs text-slate-400">
           <span className="font-medium text-[#FBCC74]">{FOOTER_ATTRIBUTION}</span>
-          <span>Asia/Kolkata (IST)</span>
         </div>
       </section>
 
@@ -190,7 +178,6 @@ export function LoginPage() {
               A Branch of {PARENT_BRAND}
             </span>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#FEFEFE]">{APP_NAME}</h1>
-            <p className="mt-0.5 text-xs text-slate-300">{APP_TAGLINE}</p>
           </div>
 
           {!isConfigured && (
@@ -361,8 +348,6 @@ export function LoginPage() {
         {/* Mobile / Right Footer */}
         <footer className="relative z-10 mt-6 text-center text-[11px] text-slate-400">
           <span className="font-semibold text-[#FBCC74]">{FOOTER_ATTRIBUTION}</span>
-          <span className="mx-2 text-slate-600">•</span>
-          <span>Asia/Kolkata (IST)</span>
         </footer>
       </section>
     </div>
