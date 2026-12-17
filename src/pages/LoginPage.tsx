@@ -145,10 +145,7 @@ export function LoginPage() {
           </div>
         </div>
 
-        {/* Left Footer */}
-        <div className="text-xs text-slate-400 shrink-0">
-          <span className="font-medium text-[#FBCC74]">{FOOTER_ATTRIBUTION}</span>
-        </div>
+        <div className="shrink-0" />
       </section>
 
       {/* Right Login Column */}
