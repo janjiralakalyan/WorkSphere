@@ -68,50 +68,45 @@ export function LoginPage() {
 
   return (
     <div
-      className="relative min-h-[100dvh] grid lg:grid-cols-12 bg-[#010B1C] text-[#FEFEFE] overflow-hidden"
+      className="relative h-[100dvh] w-full overflow-hidden grid lg:grid-cols-12 bg-[#010B1C] text-[#FEFEFE]"
       style={{
-        backgroundImage:
-          'radial-gradient(rgba(251, 204, 116, 0.08) 1px, transparent 1px)',
+        backgroundImage: 'radial-gradient(rgba(251, 204, 116, 0.08) 1px, transparent 1px)',
         backgroundSize: '26px 26px',
       }}
     >
       {/* Ambient Torchlight Glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -left-24 top-1/4 h-[460px] w-[460px] rounded-full bg-[#011E39]/90 blur-3xl" />
-        <div className="absolute left-1/4 top-1/3 h-64 w-64 rounded-full bg-[#FCA622]/12 blur-3xl" />
-        <div className="absolute right-0 bottom-0 h-80 w-80 rounded-full bg-[#011E39]/80 blur-3xl" />
+        <div className="absolute -left-24 top-1/4 h-[420px] w-[420px] rounded-full bg-[#011E39]/90 blur-3xl" />
+        <div className="absolute left-1/4 top-1/3 h-60 w-60 rounded-full bg-[#FCA622]/12 blur-3xl" />
+        <div className="absolute right-0 bottom-0 h-72 w-72 rounded-full bg-[#011E39]/80 blur-3xl" />
       </div>
 
       {/* Left Showcase Column (Desktop) */}
-      <section className="hidden lg:flex lg:col-span-7 relative z-10 flex-col justify-between p-10 xl:p-14 border-r border-white/8">
+      <section className="hidden lg:flex lg:col-span-7 relative z-10 h-[100dvh] flex-col justify-between px-8 py-6 xl:px-12 xl:py-8 border-r border-white/8 overflow-hidden">
         {/* Top Wordmark */}
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3 shrink-0">
           <img
             src="/student-forge-logo.png"
             alt={PARENT_BRAND}
-            className="h-11 w-11 rounded-xl object-cover ring-1 ring-[#FCA622]/35 shadow-lg shadow-[#FCA622]/10"
+            className="h-10 w-10 rounded-xl object-cover ring-1 ring-[#FCA622]/35 shadow-lg shadow-[#FCA622]/10"
           />
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-lg font-bold tracking-tight text-[#FEFEFE]">{APP_NAME}</span>
-              <span className="rounded-full border border-[#FCA622]/30 bg-[#FCA622]/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FBCC74]">
+              <span className="text-base xl:text-lg font-bold tracking-tight text-[#FEFEFE]">{APP_NAME}</span>
+              <span className="rounded-full border border-[#FCA622]/30 bg-[#FCA622]/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FBCC74]">
                 {PARENT_BRAND}
               </span>
             </div>
-            <p className="text-xs text-slate-400">A Branch of {PARENT_BRAND}</p>
+            <p className="text-[11px] text-slate-400">A Branch of {PARENT_BRAND}</p>
           </div>
         </div>
 
         {/* Centerpiece: Lottie Orbital Torch + Student Forge Emblem + Concept Copy */}
-        <div className="my-auto flex flex-col items-start max-w-xl space-y-6">
-          <div className="relative flex w-full items-center justify-center py-2">
-            <div className="relative flex h-68 w-full max-w-[420px] items-center justify-center">
-              <LottiePlayer
-                animationData={forgeNetworkLottie}
-                className="h-full w-full"
-              />
-              {/* Seamless Logo Floating at Orbit Center */}
-              <div className="pointer-events-none absolute flex h-24 w-24 items-center justify-center rounded-full bg-[#010B1C] p-1 ring-1 ring-[#FCA622]/45 shadow-[0_0_40px_rgba(252,166,34,0.28)]">
+        <div className="my-auto flex flex-col items-start max-w-xl space-y-4 xl:space-y-5">
+          <div className="relative flex w-full items-center justify-center">
+            <div className="relative flex h-44 xl:h-56 w-full max-w-[360px] items-center justify-center">
+              <LottiePlayer animationData={forgeNetworkLottie} className="h-full w-full" />
+              <div className="pointer-events-none absolute flex h-18 w-18 xl:h-22 xl:w-22 items-center justify-center rounded-full bg-[#010B1C] p-1 ring-1 ring-[#FCA622]/45 shadow-[0_0_36px_rgba(252,166,34,0.28)]">
                 <img
                   src="/student-forge-logo.png"
                   alt={PARENT_BRAND}
@@ -121,19 +116,19 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="space-y-3">
-            <h1 className="text-4xl xl:text-[42px] font-extrabold leading-[1.12] tracking-tight text-[#FEFEFE]">
+          <div className="space-y-2">
+            <h1 className="text-3xl xl:text-4xl font-extrabold leading-[1.12] tracking-tight text-[#FEFEFE]">
               Lead every team.{' '}
               <span className="bg-gradient-to-r from-[#FDDE81] via-[#FCA622] to-[#E9982F] bg-clip-text text-transparent">
                 Light every target.
               </span>
             </h1>
-            <p className="text-sm text-slate-300 leading-relaxed max-w-lg">
+            <p className="text-xs xl:text-sm text-slate-300 leading-relaxed max-w-lg">
               Coordinate workshops, campus outreach, student registrations, daily work reports, and live team velocity inside one unified {PARENT_BRAND} command center.
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 w-full pt-1">
+          <div className="grid grid-cols-3 gap-2.5 w-full">
             {[
               { title: 'Target-Driven', desc: 'Program & team goals' },
               { title: '1-Min Reports', desc: 'Daily outreach proof' },
@@ -141,7 +136,7 @@ export function LoginPage() {
             ].map((item) => (
               <div
                 key={item.title}
-                className="rounded-2xl border border-white/10 bg-[#011E39]/55 px-4 py-3 backdrop-blur-sm"
+                className="rounded-xl border border-white/10 bg-[#011E39]/55 px-3.5 py-2.5 backdrop-blur-sm"
               >
                 <p className="text-xs font-semibold text-[#FBCC74]">{item.title}</p>
                 <p className="mt-0.5 text-[11px] text-slate-300">{item.desc}</p>
@@ -151,21 +146,21 @@ export function LoginPage() {
         </div>
 
         {/* Left Footer */}
-        <div className="text-xs text-slate-400">
+        <div className="text-xs text-slate-400 shrink-0">
           <span className="font-medium text-[#FBCC74]">{FOOTER_ATTRIBUTION}</span>
         </div>
       </section>
 
       {/* Right Login Column */}
-      <section className="lg:col-span-5 relative z-10 flex flex-col items-center justify-between px-4 py-6 sm:p-10">
-        <div className="hidden lg:block" />
+      <section className="lg:col-span-5 relative z-10 h-[100dvh] flex flex-col items-center justify-between px-4 py-3 sm:px-8 sm:py-6 overflow-hidden">
+        <div className="hidden lg:block shrink-0" />
 
-        <div className="w-full max-w-[420px] space-y-5 my-auto">
-          {/* Mobile Hero Header with Lottie Orbit */}
+        <div className="w-full max-w-[400px] space-y-3 sm:space-y-4 my-auto">
+          {/* Mobile Compact Hero Header with Lottie Orbit */}
           <div className="lg:hidden flex flex-col items-center text-center">
-            <div className="relative flex h-32 w-44 items-center justify-center">
+            <div className="relative flex h-20 w-32 items-center justify-center">
               <LottiePlayer animationData={forgeNetworkLottie} className="h-full w-full" />
-              <div className="pointer-events-none absolute flex h-16 w-16 items-center justify-center rounded-full bg-[#010B1C] p-0.5 ring-1 ring-[#FCA622]/45 shadow-[0_0_28px_rgba(252,166,34,0.28)]">
+              <div className="pointer-events-none absolute flex h-12 w-12 items-center justify-center rounded-full bg-[#010B1C] p-0.5 ring-1 ring-[#FCA622]/45 shadow-[0_0_24px_rgba(252,166,34,0.28)]">
                 <img
                   src="/student-forge-logo.png"
                   alt={PARENT_BRAND}
@@ -173,39 +168,41 @@ export function LoginPage() {
                 />
               </div>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#FCA622]/30 bg-[#011E39] px-2.5 py-0.5 text-[10px] font-semibold text-[#FBCC74]">
-              <Sparkles className="h-3 w-3 text-[#FCA622]" />
-              A Branch of {PARENT_BRAND}
-            </span>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#FEFEFE]">{APP_NAME}</h1>
+            <div className="flex items-center gap-2 mt-0.5">
+              <h1 className="text-lg font-extrabold tracking-tight text-[#FEFEFE]">{APP_NAME}</h1>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#FCA622]/30 bg-[#011E39] px-2 py-0.5 text-[10px] font-semibold text-[#FBCC74]">
+                <Sparkles className="h-2.5 w-2.5 text-[#FCA622]" />
+                {PARENT_BRAND}
+              </span>
+            </div>
           </div>
 
           {!isConfigured && (
-            <div className="rounded-2xl border border-[#FCA622]/40 bg-[#011E39] p-4 text-xs text-[#FDDE81] space-y-1.5 shadow-lg">
-              <div className="flex items-center gap-2 font-semibold text-[#FCA622]">
-                <Database className="h-4 w-4 shrink-0" />
+            <div className="rounded-xl border border-[#FCA622]/40 bg-[#011E39] p-3 text-[11px] text-[#FDDE81] space-y-1 shadow-lg">
+              <div className="flex items-center gap-1.5 font-semibold text-[#FCA622]">
+                <Database className="h-3.5 w-3.5 shrink-0" />
                 Supabase Credentials Required
               </div>
-              <p className="leading-relaxed text-slate-200">
-                Configure <code className="rounded bg-[#010B1C] px-1.5 py-0.5 font-mono text-[#FBCC74]">VITE_SUPABASE_URL</code> and{' '}
-                <code className="rounded bg-[#010B1C] px-1.5 py-0.5 font-mono text-[#FBCC74]">VITE_SUPABASE_PUBLISHABLE_KEY</code>.
+              <p className="leading-snug text-slate-200">
+                Configure <code className="rounded bg-[#010B1C] px-1 py-0.5 font-mono text-[#FBCC74]">VITE_SUPABASE_URL</code> and{' '}
+                <code className="rounded bg-[#010B1C] px-1 py-0.5 font-mono text-[#FBCC74]">VITE_SUPABASE_PUBLISHABLE_KEY</code>.
               </p>
             </div>
           )}
 
           {/* Frosted Midnight-Navy Glass Login Card */}
-          <div className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#05172E]/85 backdrop-blur-2xl shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
+          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/12 bg-[#05172E]/85 backdrop-blur-2xl shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
             <div className="h-1 w-full bg-gradient-to-r from-transparent via-[#FCA622] to-transparent opacity-80" />
 
-            <div className="p-6 sm:p-8 space-y-5">
-              <div className="flex items-start justify-between gap-3">
+            <div className="p-4 sm:p-6 space-y-3.5 sm:space-y-4">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight text-[#FEFEFE]">Welcome back</h2>
-                  <p className="mt-1 text-xs text-slate-300">
+                  <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#FEFEFE]">Welcome back</h2>
+                  <p className="mt-0.5 text-[11px] sm:text-xs text-slate-300">
                     Sign in to access your {APP_NAME} dashboard
                   </p>
                 </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#FCA622]/25 bg-[#010B1C] text-[#FCA622]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FCA622]/25 bg-[#010B1C] text-[#FCA622]">
                   <KeyRound className="h-4 w-4" />
                 </div>
               </div>
@@ -215,7 +212,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setLoginMode('id')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                     loginMode === 'id'
                       ? 'bg-[#011E39] text-[#FBCC74] ring-1 ring-[#FCA622]/35 shadow-sm'
                       : 'text-slate-400 hover:text-slate-200'
@@ -227,7 +224,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setLoginMode('email')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                     loginMode === 'email'
                       ? 'bg-[#011E39] text-[#FBCC74] ring-1 ring-[#FCA622]/35 shadow-sm'
                       : 'text-slate-400 hover:text-slate-200'
@@ -241,23 +238,23 @@ export function LoginPage() {
               {authError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-xl border border-red-400/30 bg-red-500/12 px-3.5 py-2.5 text-xs text-red-200"
+                  className="flex items-start gap-2 rounded-xl border border-red-400/30 bg-red-500/12 px-3 py-2 text-[11px] text-red-200"
                 >
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-400" />
-                  <span>{authError}</span>
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-red-400" />
+                  <span className="line-clamp-2">{authError}</span>
                 </div>
               )}
 
-              <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4" noValidate>
+              <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-3" noValidate>
                 <div>
-                  <label htmlFor="login-identifier" className="block text-xs font-medium text-slate-200 mb-1.5">
+                  <label htmlFor="login-identifier" className="block text-[11px] sm:text-xs font-medium text-slate-200 mb-1">
                     {loginMode === 'id' ? 'Employee ID (or Email)' : 'Work Email (or Employee ID)'}
                   </label>
                   <div className="relative">
                     {loginMode === 'id' ? (
-                      <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FBCC74]/75" />
+                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FBCC74]/75" />
                     ) : (
-                      <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FBCC74]/75" />
+                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FBCC74]/75" />
                     )}
                     <input
                       id="login-identifier"
@@ -267,7 +264,7 @@ export function LoginPage() {
                       autoCorrect="off"
                       spellCheck={false}
                       placeholder={loginMode === 'id' ? 'e.g. MD-001' : 'name@studentforge.com'}
-                      className="w-full h-11 rounded-xl border border-white/12 bg-[#010B1C]/85 pl-10 pr-3.5 text-sm text-[#FEFEFE] placeholder:text-slate-500 transition-all focus:border-[#FCA622] focus:outline-none focus:ring-2 focus:ring-[#FCA622]/20"
+                      className="w-full h-10 rounded-xl border border-white/12 bg-[#010B1C]/85 pl-9.5 pr-3 text-sm text-[#FEFEFE] placeholder:text-slate-500 transition-all focus:border-[#FCA622] focus:outline-none focus:ring-2 focus:ring-[#FCA622]/20"
                       {...loginForm.register('identifier', {
                         onChange: () => {
                           if (authError) setAuthError(null);
@@ -276,13 +273,13 @@ export function LoginPage() {
                     />
                   </div>
                   {loginForm.formState.errors.identifier && (
-                    <p className="mt-1.5 text-xs text-red-400">{loginForm.formState.errors.identifier.message}</p>
+                    <p className="mt-1 text-[11px] text-red-400">{loginForm.formState.errors.identifier.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="login-password" className="block text-xs font-medium text-slate-200">
+                  <div className="flex items-center justify-between mb-1">
+                    <label htmlFor="login-password" className="block text-[11px] sm:text-xs font-medium text-slate-200">
                       Password
                     </label>
                     {capsLockOn && (
@@ -292,13 +289,13 @@ export function LoginPage() {
                     )}
                   </div>
                   <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FBCC74]/75" />
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FBCC74]/75" />
                     <input
                       id="login-password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
                       placeholder="Enter your password"
-                      className="w-full h-11 rounded-xl border border-white/12 bg-[#010B1C]/85 pl-10 pr-11 text-sm text-[#FEFEFE] placeholder:text-slate-500 transition-all focus:border-[#FCA622] focus:outline-none focus:ring-2 focus:ring-[#FCA622]/20"
+                      className="w-full h-10 rounded-xl border border-white/12 bg-[#010B1C]/85 pl-9.5 pr-10 text-sm text-[#FEFEFE] placeholder:text-slate-500 transition-all focus:border-[#FCA622] focus:outline-none focus:ring-2 focus:ring-[#FCA622]/20"
                       onKeyUp={(e) => setCapsLockOn(e.getModifierState('CapsLock'))}
                       {...loginForm.register('password', {
                         onChange: () => {
@@ -309,21 +306,21 @@ export function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-white/8 hover:text-[#FBCC74] transition-colors cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-white/8 hover:text-[#FBCC74] transition-colors cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {loginForm.formState.errors.password && (
-                    <p className="mt-1.5 text-xs text-red-400">{loginForm.formState.errors.password.message}</p>
+                    <p className="mt-1 text-[11px] text-red-400">{loginForm.formState.errors.password.message}</p>
                   )}
                 </div>
 
                 <Button
                   type="submit"
                   variant="accent"
-                  className="w-full h-11.5 rounded-xl text-sm font-bold shadow-lg shadow-[#FCA622]/20"
+                  className="w-full h-10.5 rounded-xl text-sm font-bold shadow-lg shadow-[#FCA622]/20"
                   size="lg"
                   loading={submitting}
                   disabled={!isConfigured}
@@ -333,7 +330,7 @@ export function LoginPage() {
                 </Button>
               </form>
 
-              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-white/10 pt-4 text-[11px] text-slate-400">
+              <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 border-t border-white/10 pt-3 text-[11px] text-slate-400">
                 <span className="inline-flex items-center gap-1 text-slate-300">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#16A36A]" />
                   Encrypted Session
@@ -346,7 +343,7 @@ export function LoginPage() {
         </div>
 
         {/* Mobile / Right Footer */}
-        <footer className="relative z-10 mt-6 text-center text-[11px] text-slate-400">
+        <footer className="relative z-10 text-center text-[11px] text-slate-400 shrink-0">
           <span className="font-semibold text-[#FBCC74]">{FOOTER_ATTRIBUTION}</span>
         </footer>
       </section>
