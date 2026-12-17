@@ -1,0 +1,376 @@
+import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  CalendarClock,
+  CalendarRange,
+  CheckCircle2,
+  CheckSquare,
+  ClipboardCheck,
+  PhoneCall,
+  Plus,
+  Target,
+  UserPlus,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { useInvalidateWorkspace, useWorkspaceBundle } from '@/hooks/useWorkspaceData';
+import { supabase } from '@/integrations/supabase/client';
+import { formatDateIST, getDaysRemaining, getPersonalizedGreeting, getTodayIST } from '@/utils/ist';
+import { getMemberEffectiveTarget, getMemberVerifiedRegistrations } from '@/utils/metrics';
+import { calculateTargetMetrics, extractThresholds } from '@/utils/targets';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { StatCard } from '@/components/ui/StatCard';
+import { Button } from '@/components/ui/Button';
+import { Badge, getStatusBadgeTone } from '@/components/ui/Badge';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { CardSkeleton } from '@/components/ui/LoadingState';
+import { EmptyState } from '@/components/ui/EmptyState';
+
+export function MemberDashboardPage() {
+  const { profile, settings } = useAuth();
+  const { data, isLoading } = useWorkspaceBundle();
+  const invalidate = useInvalidateWorkspace();
+  const navigate = useNavigate();
+
+  const today = getTodayIST();
+  const thresholds = extractThresholds(settings);
+  const greeting = getPersonalizedGreeting(profile?.full_name || 'Member', 'member');
+
+  const computed = useMemo(() => {
+    if (!data || !profile) return null;
+
+    const myTeamIds = new Set(
+      data.teamMembers.filter((tm) => tm.member_id === profile.id).map((tm) => tm.team_id)
+    );
+
+    const assignedEventIds = new Set(
+      data.eventAssignments
+        .filter((ea) => ea.member_id === profile.id || (ea.team_id && myTeamIds.has(ea.team_id)))
+        .map((ea) => ea.event_id)
+    );
+    const myEvents = data.events.filter((e) => assignedEventIds.has(e.id) && e.status !== 'archived');
+
+    const myTaskAssignments = data.taskAssignments.filter(
+      (ta) => ta.member_id === profile.id || (ta.team_id && myTeamIds.has(ta.team_id))
+    );
+    const taskAssignmentByTask = new Map(myTaskAssignments.map((ta) => [ta.task_id, ta]));
+    const myTasks = data.tasks.filter((t) => taskAssignmentByTask.has(t.id));
+    const todaysTasks = myTasks.filter((t) => {
+      const assign = taskAssignmentByTask.get(t.id);
+      return (assign?.member_status || t.status) !== 'completed';
+    });
+
+    // Daily Target & Today's Registrations
+    const dailyTarget = data.targets
+      .filter((t) => t.member_id === profile.id && t.scope === 'daily')
+      .reduce((s, t) => s + t.target_count, 0);
+
+    const todayVerified = getMemberVerifiedRegistrations(
+      profile.id,
+      data.registrations,
+      data.registrationCounts,
+      undefined,
+      today,
+      today
+    );
+
+    const overallTarget = getMemberEffectiveTarget(profile.id, data.targets);
+    const overallVerified = getMemberVerifiedRegistrations(
+      profile.id,
+      data.registrations,
+      data.registrationCounts
+    );
+    const overallMetrics = calculateTargetMetrics(overallVerified, overallTarget, thresholds);
+
+    const myReports = data.dailyReports.filter((r) => r.member_id === profile.id);
+    const todayReports = myReports.filter((r) => r.report_date === today && r.status !== 'draft');
+    const pendingReports = myReports.filter(
+      (r) => r.status === 'draft' || r.status === 'revision_required' || r.status === 'rejected'
+    );
+
+    const upcomingDeadlines = myEvents
+      .filter((e) => {
+        const d = getDaysRemaining(e.registration_deadline);
+        return d !== null && d >= 0 && d <= 10;
+      })
+      .sort((a, b) => (a.registration_deadline || '').localeCompare(b.registration_deadline || ''));
+
+    return {
+      myEvents,
+      todaysTasks,
+      taskAssignmentByTask,
+      dailyTarget,
+      todayVerified,
+      overallMetrics,
+      todayReportDone: todayReports.length > 0,
+      pendingReports,
+      myReports: myReports.slice(0, 5),
+      upcomingDeadlines,
+    };
+  }, [data, profile, today, thresholds]);
+
+  if (isLoading || !computed) {
+    return (
+      <div className="space-y-6">
+        <div className="h-28 animate-pulse rounded-2xl bg-white border border-slate-200" />
+        <CardSkeleton count={4} />
+      </div>
+    );
+  }
+
+  const quickToggleTask = async (_taskId: string, assignmentId: string, currentStatus: string) => {
+    const next = currentStatus === 'completed' ? 'in_progress' : 'completed';
+    const { error } = await supabase
+      .from('task_assignments')
+      .update({
+        member_status: next,
+        completed_at: next === 'completed' ? new Date().toISOString() : null,
+      })
+      .eq('id', assignmentId);
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(next === 'completed' ? 'Task marked completed!' : 'Task reopened');
+    invalidate();
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Member Greeting & Primary CTA */}
+      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#172033] via-[#1E2B45] to-[#26385C] p-6 text-white shadow-md">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
+              {computed.todayReportDone ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#16A36A]" /> Today&apos;s report submitted
+                </>
+              ) : (
+                <>Daily report pending for {formatDateIST(today)}</>
+              )}
+            </span>
+            <h1 className="mt-2.5 text-2xl font-bold tracking-tight">{greeting.headline}</h1>
+            <p className="mt-1 text-sm text-slate-300">{greeting.subline}</p>
+          </div>
+
+          <div className="flex flex-col sm:items-end gap-2">
+            <Button
+              size="lg"
+              className="bg-[#315CF5] hover:bg-[#254EDB] text-white font-semibold shadow-lg shadow-[#315CF5]/30 w-full sm:w-auto"
+              leftIcon={<ClipboardCheck className="h-5 w-5" />}
+              onClick={() => navigate('/daily-reports?action=submit')}
+            >
+              SUBMIT TODAY&apos;S WORK
+            </Button>
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-slate-200 hover:bg-white/10 hover:text-white flex-1 sm:flex-initial"
+                leftIcon={<PhoneCall className="h-4 w-4" />}
+                onClick={() => navigate('/students-contacted?action=add')}
+              >
+                Log Student Contacted
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-slate-200 hover:bg-white/10 hover:text-white flex-1 sm:flex-initial"
+                leftIcon={<Plus className="h-4 w-4" />}
+                onClick={() => navigate('/registrations?action=add')}
+              >
+                Log Registration
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 4 Key Member Metrics */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Today's Registration Target"
+          value={computed.dailyTarget || '—'}
+          sublabel={`${computed.todayVerified} verified today`}
+          icon={<Target className="h-5 w-5" />}
+          tone="primary"
+        />
+        <StatCard
+          label="Today's Completed"
+          value={computed.todayVerified}
+          sublabel="Verified student registrations"
+          icon={<UserPlus className="h-5 w-5" />}
+          tone="success"
+        />
+        <StatCard
+          label="Overall Target Progress"
+          value={`${computed.overallMetrics.percentage}%`}
+          sublabel={`${computed.overallMetrics.completed} / ${computed.overallMetrics.target} verified`}
+          icon={<CheckCircle2 className="h-5 w-5" />}
+          tone={computed.overallMetrics.tone === 'danger' ? 'warning' : computed.overallMetrics.tone}
+        />
+        <StatCard
+          label="Assigned Programs"
+          value={computed.myEvents.length}
+          sublabel={`${computed.todaysTasks.length} open tasks`}
+          icon={<CalendarRange className="h-5 w-5" />}
+          tone="neutral"
+          onClick={() => navigate('/programs')}
+        />
+      </div>
+
+      {/* Overall Target Progress Card */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Overall Registration Target</CardTitle>
+            <CardDescription>
+              {computed.overallMetrics.remaining} registrations remaining to hit 100%
+            </CardDescription>
+          </div>
+          <Badge tone={computed.overallMetrics.tone === 'primary' ? 'primary' : computed.overallMetrics.tone === 'success' ? 'success' : computed.overallMetrics.tone === 'warning' ? 'warning' : 'danger'}>
+            {computed.overallMetrics.statusLabel}
+          </Badge>
+        </CardHeader>
+        <CardContent>
+          <ProgressBar value={computed.overallMetrics.cappedPercentage} tone={computed.overallMetrics.tone} />
+        </CardContent>
+      </Card>
+
+      {/* Today's Tasks + Assigned Programs */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Card className="lg:col-span-7">
+          <CardHeader>
+            <div>
+              <CardTitle>Today&apos;s Tasks</CardTitle>
+              <CardDescription>Update progress directly from your dashboard</CardDescription>
+            </div>
+            <Button size="xs" variant="outline" onClick={() => navigate('/tasks')}>
+              View All Tasks
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {computed.todaysTasks.length === 0 ? (
+              <EmptyState
+                icon={<CheckSquare className="h-5 w-5" />}
+                title="All caught up!"
+                description="You have no pending tasks right now."
+              />
+            ) : (
+              computed.todaysTasks.slice(0, 6).map((task) => {
+                const assign = computed.taskAssignmentByTask.get(task.id);
+                const status = assign?.member_status || task.status;
+                return (
+                  <div
+                    key={task.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-3.5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-[#172033]">{task.title}</p>
+                      <p className="mt-0.5 text-xs text-[#64748B]">
+                        Priority: <span className="capitalize font-medium">{task.priority}</span> • Due:{' '}
+                        {formatDateIST(task.deadline)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge tone={getStatusBadgeTone(status)}>{status.replace('_', ' ')}</Badge>
+                      {assign && (
+                        <Button
+                          size="xs"
+                          variant={status === 'completed' ? 'outline' : 'success'}
+                          onClick={() => quickToggleTask(task.id, assign.id, status)}
+                        >
+                          {status === 'completed' ? 'Reopen' : 'Mark Done'}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-5">
+          <CardHeader>
+            <div>
+              <CardTitle>Assigned Programs & Deadlines</CardTitle>
+              <CardDescription>Active programs you are promoting</CardDescription>
+            </div>
+            <CalendarClock className="h-4 w-4 text-[#64748B]" />
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {computed.myEvents.length === 0 ? (
+              <EmptyState
+                title="No programs assigned"
+                description="Programs assigned to you or your team will appear here."
+              />
+            ) : (
+              computed.myEvents.slice(0, 5).map((ev) => {
+                const days = getDaysRemaining(ev.registration_deadline);
+                return (
+                  <div
+                    key={ev.id}
+                    onClick={() => navigate(`/programs/${ev.id}`)}
+                    className="rounded-xl border border-slate-100 p-3.5 hover:border-[#315CF5]/30 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-semibold text-[#172033]">{ev.name}</p>
+                      <Badge tone={getStatusBadgeTone(ev.status)}>{ev.status}</Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-[#64748B]">
+                      {ev.category} • {ev.mode} •{' '}
+                      {days !== null ? (days >= 0 ? `${days}d left` : 'Deadline passed') : 'No deadline'}
+                    </p>
+                  </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recent Activity / Reports */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Recent Daily Reports</CardTitle>
+            <CardDescription>Track approval status and management feedback</CardDescription>
+          </div>
+          <Button size="xs" variant="outline" onClick={() => navigate('/daily-reports')}>
+            Open Daily Work Report
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {computed.myReports.length === 0 ? (
+            <EmptyState
+              title="No daily reports yet"
+              description="Submit your first daily report in under 60 seconds."
+              action={
+                <Button size="sm" onClick={() => navigate('/daily-reports?action=submit')}>
+                  SUBMIT TODAY&apos;S WORK
+                </Button>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {computed.myReports.map((rep) => (
+                <div key={rep.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <p className="text-sm font-medium text-[#172033]">
+                      {formatDateIST(rep.report_date)} — {rep.new_registrations} registrations, {rep.calls_made} calls
+                    </p>
+                    <p className="text-xs text-[#64748B] line-clamp-1">{rep.work_description || 'Saved draft'}</p>
+                  </div>
+                  <Badge tone={getStatusBadgeTone(rep.status)}>{rep.status.replace('_', ' ')}</Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,83 @@
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import { isSupabaseConfigured, supabase } from '@/integrations/supabase/client';
+import {
+  fetchActivityLogs,
+  fetchInvitations,
+  fetchNotifications,
+  fetchWorkspaceBundle,
+} from '@/services/worksphere';
+
+export function useWorkspaceBundle() {
+  const { user, profile } = useAuth();
+  return useQuery({
+    queryKey: ['workspace-bundle', user?.id],
+    queryFn: fetchWorkspaceBundle,
+    enabled: Boolean(isSupabaseConfigured && user && profile),
+    staleTime: 30_000,
+  });
+}
+
+export function useNotifications() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !user?.id) return;
+    const channel = supabase
+      .channel(`notifications-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => {
+          qc.invalidateQueries({ queryKey: ['notifications', user.id] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id, qc]);
+
+  return useQuery({
+    queryKey: ['notifications', user?.id],
+    queryFn: () => fetchNotifications(user!.id),
+    enabled: Boolean(isSupabaseConfigured && user?.id),
+    staleTime: 15_000,
+  });
+}
+
+export function useInvitations() {
+  const { isManagement } = useAuth();
+  return useQuery({
+    queryKey: ['invitations'],
+    queryFn: fetchInvitations,
+    enabled: Boolean(isSupabaseConfigured && isManagement),
+  });
+}
+
+export function useActivityLogs() {
+  const { isManagement } = useAuth();
+  return useQuery({
+    queryKey: ['activity-logs'],
+    queryFn: fetchActivityLogs,
+    enabled: Boolean(isSupabaseConfigured && isManagement),
+  });
+}
+
+export function useInvalidateWorkspace() {
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: ['workspace-bundle'] });
+    qc.invalidateQueries({ queryKey: ['notifications'] });
+    qc.invalidateQueries({ queryKey: ['invitations'] });
+    qc.invalidateQueries({ queryKey: ['activity-logs'] });
+  };
+}
