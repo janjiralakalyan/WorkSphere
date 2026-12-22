@@ -15,6 +15,7 @@ import { MembersPage } from '@/pages/MembersPage';
 import { TasksPage } from '@/pages/TasksPage';
 import { DailyReportsPage } from '@/pages/DailyReportsPage';
 import { StudentsContactedPage } from '@/pages/StudentsContactedPage';
+import { StudentDataPage } from '@/pages/StudentDataPage';
 import { RegistrationsPage } from '@/pages/RegistrationsPage';
 import { TargetsPage } from '@/pages/TargetsPage';
 import { AnalyticsPage } from '@/pages/AnalyticsPage';
@@ -80,6 +81,7 @@ export function App() {
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/daily-reports" element={<DailyReportsPage />} />
               <Route path="/students-contacted" element={<StudentsContactedPage />} />
+              <Route path="/student-data" element={<StudentDataPage />} />
               <Route path="/registrations" element={<RegistrationsPage />} />
               <Route path="/targets" element={<TargetsPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />

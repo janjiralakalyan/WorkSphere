@@ -13,6 +13,7 @@ import type {
   ReportComment,
   SmartTemplate,
   StudentContacted,
+  StudentLead,
   Target,
   Task,
   TaskAssignment,
@@ -69,6 +70,7 @@ export async function fetchWorkspaceBundle() {
     announcementsRes,
     templatesRes,
     studentsContactedRes,
+    studentLeadsRes,
   ] = await Promise.all([
     supabase.from('profiles').select('*').order('full_name'),
     supabase.from('teams').select('*').order('name'),
@@ -84,6 +86,7 @@ export async function fetchWorkspaceBundle() {
     supabase.from('announcements').select('*').order('created_at', { ascending: false }),
     supabase.from('smart_templates').select('*').order('created_at', { ascending: false }),
     supabase.from('students_contacted').select('*').order('last_contacted_at', { ascending: false }),
+    supabase.from('student_leads').select('*').order('created_at', { ascending: false }),
   ]);
 
   const results = [
@@ -101,6 +104,7 @@ export async function fetchWorkspaceBundle() {
     announcementsRes,
     templatesRes,
     studentsContactedRes,
+    studentLeadsRes,
   ];
   const firstErr = results.find((r) => r.error)?.error;
   if (firstErr) {
@@ -122,6 +126,7 @@ export async function fetchWorkspaceBundle() {
     announcements: (announcementsRes.data ?? []) as Announcement[],
     templates: (templatesRes.data ?? []) as SmartTemplate[],
     studentsContacted: (studentsContactedRes.data ?? []) as StudentContacted[],
+    studentLeads: (studentLeadsRes.data ?? []) as StudentLead[],
   };
 }
 

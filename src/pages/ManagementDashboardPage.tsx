@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   CheckSquare,
   ClipboardCheck,
+  Database,
   Download,
   Megaphone,
   PhoneCall,
@@ -256,6 +257,7 @@ export function ManagementDashboardPage() {
     { label: 'Assign Task', icon: CheckSquare, path: '/tasks?action=create', shortcut: 'Alt+T' },
     { label: 'Set Targets', icon: Target, path: '/targets?action=create' },
     { label: 'Review Reports', icon: ClipboardCheck, path: '/daily-reports', shortcut: 'Alt+R' },
+    { label: 'Student Data Bank', icon: Database, path: '/student-data' },
     { label: 'Students Contacted', icon: PhoneCall, path: '/students-contacted' },
     { label: 'Send Announcement', icon: Megaphone, path: '/notifications?action=announce' },
   ];

@@ -58,6 +58,7 @@ export function getStatusBadgeTone(status: string): BadgeTone {
     case 'in_progress':
     case 'under_review':
     case 'interested':
+    case 'called':
       return 'primary';
     case 'pending':
     case 'pending_review':
@@ -65,6 +66,7 @@ export function getStatusBadgeTone(status: string): BadgeTone {
     case 'invited':
     case 'draft':
     case 'follow_up_needed':
+    case 'follow_up':
     case 'callback_scheduled':
       return 'warning';
     case 'rejected':
@@ -73,6 +75,7 @@ export function getStatusBadgeTone(status: string): BadgeTone {
     case 'inactive':
     case 'revoked':
     case 'not_interested':
+    case 'unreachable':
       return 'danger';
     default:
       return 'default';

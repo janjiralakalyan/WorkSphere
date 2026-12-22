@@ -305,3 +305,44 @@ export interface SmartTemplate {
   created_at: string;
   updated_at: string;
 }
+
+export type LeadCallStatus =
+  | 'not_called'
+  | 'called'
+  | 'interested'
+  | 'follow_up'
+  | 'callback_scheduled'
+  | 'not_interested'
+  | 'registered'
+  | 'unreachable';
+
+export interface LeadCallLogEntry {
+  timestamp: string;
+  channel: 'call' | 'whatsapp' | 'note';
+  status: LeadCallStatus;
+  note: string;
+  by: string;
+  by_id?: string;
+}
+
+export interface StudentLead {
+  id: string;
+  batch_name: string;
+  event_id: string | null;
+  assigned_to: string | null;
+  college_name: string;
+  student_name: string;
+  contact_number: string;
+  call_status: LeadCallStatus;
+  call_count: number;
+  whatsapp_count: number;
+  last_called_at: string | null;
+  last_called_by: string | null;
+  last_channel: 'call' | 'whatsapp' | 'note' | null;
+  next_follow_up_date: string | null;
+  notes: string | null;
+  call_logs: LeadCallLogEntry[];
+  uploaded_by: string | null;
+  created_at: string;
+  updated_at: string;
+}

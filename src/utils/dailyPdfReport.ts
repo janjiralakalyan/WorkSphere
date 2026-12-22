@@ -422,6 +422,7 @@ export function downloadTodaysReportPDF({ data, profile, settings }: DailyPdfPar
     doc.setFontSize(8.5);
     doc.setTextColor(...MUTED);
     doc.text('No tasks due, created, or completed today.', 14, y + 3);
+    y += 10;
   } else {
     autoTable(doc, {
       startY: y,
@@ -442,6 +443,39 @@ export function downloadTodaysReportPDF({ data, profile, settings }: DailyPdfPar
           formatDateIST(t.deadline),
         ];
       }),
+    });
+    y = getFinalY(doc, y);
+  }
+
+  // Section 6: Student Data Bank Calls Logged Today
+  const todaysLeadCalls = (data.studentLeads || []).filter(
+    (l) =>
+      toISTDate(l.last_called_at) === today &&
+      (isManagement || l.assigned_to === profile.id || l.last_called_by === profile.id)
+  );
+  y = addSectionHeading(doc, `6. Student Data Bank Calls Today (${todaysLeadCalls.length})`, y);
+  if (todaysLeadCalls.length === 0) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...MUTED);
+    doc.text('No Student Data Bank calls logged today.', 14, y + 3);
+  } else {
+    autoTable(doc, {
+      startY: y,
+      theme: 'striped',
+      headStyles: { fillColor: NAVY, textColor: [254, 254, 254], fontSize: 8 },
+      bodyStyles: { fontSize: 7.5, textColor: ABYSS },
+      alternateRowStyles: { fillColor: LIGHT_BG },
+      margin: { left: 14, right: 14 },
+      head: [['Student', 'College', 'Contact', 'Called By', 'Calls / WA', 'Status']],
+      body: todaysLeadCalls.map((l) => [
+        l.student_name,
+        l.college_name,
+        l.contact_number,
+        l.last_called_by ? profileMap.get(l.last_called_by)?.full_name || 'Member' : '—',
+        `${l.call_count} / ${l.whatsapp_count}`,
+        l.call_status.replace(/_/g, ' '),
+      ]),
     });
   }
 

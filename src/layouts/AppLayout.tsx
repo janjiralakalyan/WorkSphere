@@ -6,6 +6,7 @@ import {
   CalendarRange,
   CheckSquare,
   ClipboardCheck,
+  Database,
   FileSpreadsheet,
   LayoutDashboard,
   LayoutGrid,
@@ -53,6 +54,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Settings,
   UserCircle,
   PhoneCall,
+  Database,
 };
 
 export function AppLayout() {

@@ -4,6 +4,7 @@ import {
   CalendarRange,
   CheckSquare,
   ClipboardCheck,
+  Database,
   Search,
   UserCheck,
   UsersRound,
@@ -138,6 +139,23 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           subtitle: `${dr.new_registrations} registrations • ${dr.status}`,
           path: '/daily-reports',
           icon: ClipboardCheck,
+        });
+      }
+    }
+
+    for (const sl of data.studentLeads || []) {
+      if (
+        sl.student_name.toLowerCase().includes(q) ||
+        sl.college_name.toLowerCase().includes(q) ||
+        sl.contact_number.toLowerCase().includes(q)
+      ) {
+        items.push({
+          id: sl.id,
+          group: 'Student Data',
+          title: sl.student_name,
+          subtitle: `${sl.college_name} • ${sl.contact_number}`,
+          path: '/student-data',
+          icon: Database,
         });
       }
     }
