@@ -7,7 +7,11 @@ import { useInvalidateWorkspace, useWorkspaceBundle } from '@/hooks/useWorkspace
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/services/worksphere';
 import type { Target, TargetScope } from '@/types/database';
-import { getEventRegistrationStats, getMemberVerifiedRegistrations } from '@/utils/metrics';
+import {
+  getEventRegistrationStats,
+  getMemberReportedRegistrations,
+  getMemberVerifiedRegistrations,
+} from '@/utils/metrics';
 import { calculateTargetMetrics, extractThresholds } from '@/utils/targets';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -66,10 +70,10 @@ export function TargetsPage() {
     });
   }, [data, scopeFilter, isManagement, profile]);
 
-  const computeCompletedForTarget = (t: Target) => {
-    if (!data) return 0;
+  const computeTargetProgress = (t: Target): { completed: number; pending: number } => {
+    if (!data) return { completed: 0, pending: 0 };
     if (t.member_id) {
-      return getMemberVerifiedRegistrations(
+      const completed = getMemberVerifiedRegistrations(
         t.member_id,
         data.registrations,
         data.registrationCounts,
@@ -77,10 +81,19 @@ export function TargetsPage() {
         t.period_start || undefined,
         t.period_end || undefined
       );
+      const reported = getMemberReportedRegistrations(
+        t.member_id,
+        data.registrations,
+        data.registrationCounts,
+        t.event_id || undefined,
+        t.period_start || undefined,
+        t.period_end || undefined
+      );
+      return { completed, pending: Math.max(0, reported - completed) };
     }
     if (t.team_id) {
       const mIds = data.teamMembers.filter((tm) => tm.team_id === t.team_id).map((tm) => tm.member_id);
-      return mIds.reduce(
+      const completed = mIds.reduce(
         (sum, mid) =>
           sum +
           getMemberVerifiedRegistrations(
@@ -93,11 +106,26 @@ export function TargetsPage() {
           ),
         0
       );
+      const reported = mIds.reduce(
+        (sum, mid) =>
+          sum +
+          getMemberReportedRegistrations(
+            mid,
+            data.registrations,
+            data.registrationCounts,
+            t.event_id || undefined,
+            t.period_start || undefined,
+            t.period_end || undefined
+          ),
+        0
+      );
+      return { completed, pending: Math.max(0, reported - completed) };
     }
     if (t.event_id) {
-      return getEventRegistrationStats(t.event_id, data.registrations, data.registrationCounts).verified;
+      const stats = getEventRegistrationStats(t.event_id, data.registrations, data.registrationCounts);
+      return { completed: stats.verified, pending: Math.max(0, stats.reported - stats.verified) };
     }
-    return 0;
+    return { completed: 0, pending: 0 };
   };
 
   const handleSaveTarget = async () => {
@@ -242,7 +270,7 @@ export function TargetsPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {visibleTargets.map((t) => {
-            const completed = computeCompletedForTarget(t);
+            const { completed, pending } = computeTargetProgress(t);
             const metrics = calculateTargetMetrics(completed, t.target_count, thresholds);
             const ev = data.events.find((e) => e.id === t.event_id);
             const team = data.teams.find((tm) => tm.id === t.team_id);
@@ -289,15 +317,34 @@ export function TargetsPage() {
 
                   <ProgressBar value={metrics.cappedPercentage} tone={metrics.tone} />
 
+                  <div className="grid grid-cols-4 gap-2 rounded-xl bg-slate-50 p-2.5 text-center border border-slate-100">
+                    <div>
+                      <p className="text-[10px] font-medium text-[#64748B]">Assigned</p>
+                      <p className="text-sm font-bold text-[#172033]">{t.target_count}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-medium text-[#64748B]">Approved</p>
+                      <p className="text-sm font-bold text-[#16A36A]">{metrics.completed}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-medium text-[#64748B]">Pending</p>
+                      <p className="text-sm font-bold text-[#E9982F]">{pending}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-medium text-[#64748B]">Remaining</p>
+                      <p className="text-sm font-bold text-[#011E39]">{metrics.remaining}</p>
+                    </div>
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
                     <span>
-                      Verified: <strong className="text-[#172033]">{metrics.completed}</strong> • Remaining:{' '}
-                      <strong>{metrics.remaining}</strong> ({metrics.percentage}%)
+                      Completion: <strong className="text-[#172033]">{metrics.percentage}%</strong> • Admin approval
+                      deducts from Remaining
                     </span>
 
                     {isManagement ? (
                       <div className="flex items-center gap-1.5">
-                        <span>Target:</span>
+                        <span>Edit Target:</span>
                         <Input
                           type="number"
                           min={0}
@@ -309,11 +356,7 @@ export function TargetsPage() {
                           className="w-20 h-7 text-xs text-right"
                         />
                       </div>
-                    ) : (
-                      <span>
-                        Target: <strong className="text-[#172033]">{t.target_count}</strong>
-                      </span>
-                    )}
+                    ) : null}
                   </div>
                 </CardContent>
               </Card>

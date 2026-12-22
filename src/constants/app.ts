@@ -44,6 +44,7 @@ export const MEMBER_NAV: NavItem[] = [
   { label: 'Student Data', path: '/student-data', icon: 'Database' },
   { label: 'Students Contacted', path: '/students-contacted', icon: 'PhoneCall' },
   { label: 'My Registrations', path: '/registrations', icon: 'UserPlus' },
+  { label: 'My Targets', path: '/targets', icon: 'Target' },
   { label: 'My Performance', path: '/analytics', icon: 'BarChart3' },
   { label: 'Notifications', path: '/notifications', icon: 'Bell' },
   { label: 'Profile', path: '/profile', icon: 'UserCircle' },

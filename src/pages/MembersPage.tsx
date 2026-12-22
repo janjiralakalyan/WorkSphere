@@ -13,6 +13,7 @@ import {
   KeyRound,
   RefreshCw,
   Shield,
+  Target,
   UserCheck,
   UserPlus,
   UserX,
@@ -32,6 +33,8 @@ import {
 import { DEPARTMENTS, ROLE_LABELS } from '@/constants/app';
 import type { Profile, UserRole } from '@/types/database';
 import { formatDateIST } from '@/utils/ist';
+import { getMemberEffectiveTarget, getMemberVerifiedRegistrations } from '@/utils/metrics';
+import { calculateTargetMetrics, extractThresholds } from '@/utils/targets';
 import { DataTable, type ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Badge, getStatusBadgeTone } from '@/components/ui/Badge';
@@ -62,10 +65,11 @@ function generateTempPassword() {
 }
 
 export function MembersPage() {
-  const { profile: currentUser, isAdmin, isManagement } = useAuth();
+  const { profile: currentUser, settings, isAdmin, isManagement } = useAuth();
   const { data, isLoading } = useWorkspaceBundle();
   const invalidate = useInvalidateWorkspace();
   const [searchParams, setSearchParams] = useSearchParams();
+  const thresholds = extractThresholds(settings);
 
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [deptFilter, setDeptFilter] = useState<string>('all');
@@ -90,6 +94,9 @@ export function MembersPage() {
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [historyMember, setHistoryMember] = useState<Profile | null>(null);
   const [toggleTarget, setToggleTarget] = useState<Profile | null>(null);
+  const [targetMember, setTargetMember] = useState<Profile | null>(null);
+  const [targetCountInput, setTargetCountInput] = useState<number>(25);
+  const [targetEventId, setTargetEventId] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
   const createForm = useForm<z.infer<typeof createMemberSchema>>({
@@ -329,6 +336,64 @@ export function MembersPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const openSetTargetModal = (member: Profile) => {
+    const existingOverall = data?.targets.find(
+      (t) => t.member_id === member.id && t.scope === 'member' && !t.event_id
+    );
+    const effective = data ? getMemberEffectiveTarget(member.id, data.targets) : 0;
+    setTargetMember(member);
+    setTargetEventId('');
+    setTargetCountInput(existingOverall?.target_count ?? (effective || 25));
+  };
+
+  const handleSaveQuickTarget = async () => {
+    if (!targetMember || !data) return;
+    if (Number.isNaN(targetCountInput) || targetCountInput < 0) {
+      toast.error('Please enter a valid target number');
+      return;
+    }
+    setSaving(true);
+    try {
+      const eventVal = targetEventId || null;
+      const existing = data.targets.find(
+        (t) =>
+          t.member_id === targetMember.id &&
+          t.scope === 'member' &&
+          (t.event_id || null) === eventVal
+      );
+
+      if (existing) {
+        const { error } = await supabase
+          .from('targets')
+          .update({ target_count: Number(targetCountInput) })
+          .eq('id', existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('targets').insert({
+          scope: 'member',
+          member_id: targetMember.id,
+          event_id: eventVal,
+          target_count: Number(targetCountInput),
+          created_by: currentUser?.id,
+        });
+        if (error) throw error;
+      }
+
+      await logActivity('member_target_set', 'target', targetMember.id, {
+        member_id: targetMember.id,
+        event_id: eventVal,
+        target_count: Number(targetCountInput),
+      });
+      toast.success(`Registration target set to ${targetCountInput} for ${targetMember.full_name}`);
+      setTargetMember(null);
+      invalidate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save target');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (isLoading || !data) return <TableSkeleton rows={6} />;
 
   const columns: ColumnDef<Profile>[] = [
@@ -392,6 +457,53 @@ export function MembersPage() {
       },
     },
     {
+      key: 'reg_target',
+      header: 'Reg. Target',
+      render: (r) => {
+        if (r.role !== 'member') return <span className="text-xs text-slate-400">—</span>;
+        const targetVal = getMemberEffectiveTarget(r.id, data.targets);
+        const verifiedVal = getMemberVerifiedRegistrations(r.id, data.registrations, data.registrationCounts);
+        if (targetVal <= 0) {
+          return (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openSetTargetModal(r);
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-dashed border-[#FCA622]/60 bg-[#FCA622]/10 px-2 py-0.5 text-[11px] font-semibold text-[#011E39] hover:bg-[#FCA622]/20 cursor-pointer"
+            >
+              <Target className="h-3 w-3 text-[#E9982F]" />
+              Set Target
+            </button>
+          );
+        }
+        const m = calculateTargetMetrics(verifiedVal, targetVal, thresholds);
+        return (
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="font-bold text-[#172033]">
+                {m.completed}/{m.target}
+              </span>
+              <Badge
+                tone={
+                  m.tone === 'success'
+                    ? 'success'
+                    : m.tone === 'primary'
+                    ? 'primary'
+                    : m.tone === 'warning'
+                    ? 'warning'
+                    : 'danger'
+                }
+              >
+                {m.remaining} left
+              </Badge>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
       key: 'joined',
       header: 'Joining Date',
       sortable: true,
@@ -424,6 +536,16 @@ export function MembersPage() {
           </button>
           {(isAdmin || r.role === 'member') && (
             <>
+              {isManagement && r.role === 'member' && (
+                <button
+                  type="button"
+                  title="Set Individual Registration Target"
+                  onClick={() => openSetTargetModal(r)}
+                  className="rounded-lg p-1.5 text-[#E9982F] hover:bg-[#FCA622]/15 hover:text-[#011E39] cursor-pointer"
+                >
+                  <Target className="h-3.5 w-3.5" />
+                </button>
+              )}
               <button
                 type="button"
                 title="Edit Member"
@@ -548,6 +670,25 @@ export function MembersPage() {
                 <Badge tone={r.role === 'admin' ? 'purple' : r.role === 'program_lead' ? 'primary' : 'default'}>
                   {ROLE_LABELS[r.role]}
                 </Badge>
+                {r.role === 'member' && (() => {
+                  const targetVal = getMemberEffectiveTarget(r.id, data.targets);
+                  const verifiedVal = getMemberVerifiedRegistrations(
+                    r.id,
+                    data.registrations,
+                    data.registrationCounts
+                  );
+                  if (targetVal <= 0) {
+                    return (
+                      <Badge tone="warning">No Target</Badge>
+                    );
+                  }
+                  const m = calculateTargetMetrics(verifiedVal, targetVal, thresholds);
+                  return (
+                    <Badge tone={m.remaining === 0 ? 'success' : 'warning'}>
+                      Target {m.completed}/{m.target} • {m.remaining} left
+                    </Badge>
+                  );
+                })()}
               </div>
               <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B]">
                 <span className="truncate">
@@ -564,6 +705,16 @@ export function MembersPage() {
                   </button>
                   {(isAdmin || r.role === 'member') && (
                     <>
+                      {isManagement && r.role === 'member' && (
+                        <button
+                          type="button"
+                          title="Set Registration Target"
+                          onClick={() => openSetTargetModal(r)}
+                          className="rounded-lg border border-[#FCA622]/40 bg-[#FCA622]/10 p-1.5 text-[#011E39] hover:bg-[#FCA622]/20 cursor-pointer"
+                        >
+                          <Target className="h-3.5 w-3.5 text-[#E9982F]" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         title="Edit Member"
@@ -1013,6 +1164,78 @@ export function MembersPage() {
                 </div>
               );
             })}
+          </div>
+        )}
+      </Modal>
+
+      {/* Quick Set Individual Registration Target Modal */}
+      <Modal
+        open={Boolean(targetMember)}
+        onClose={() => setTargetMember(null)}
+        title={`Set Registration Target — ${targetMember?.full_name || ''}`}
+        description="Assign or update an individual registration target. Remaining count decreases automatically as Admin approves uploaded registrations and reports."
+        size="sm"
+      >
+        {targetMember && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-[#64748B]">
+              Current Approved Registrations:{' '}
+              <strong className="text-[#16A36A]">
+                {getMemberVerifiedRegistrations(
+                  targetMember.id,
+                  data.registrations,
+                  data.registrationCounts
+                )}
+              </strong>{' '}
+              • Current Effective Target:{' '}
+              <strong className="text-[#172033]">
+                {getMemberEffectiveTarget(targetMember.id, data.targets)}
+              </strong>
+            </div>
+
+            <div>
+              <Label>Program Scope (Optional)</Label>
+              <Select
+                value={targetEventId}
+                onChange={(e) => {
+                  const evId = e.target.value;
+                  setTargetEventId(evId);
+                  const existing = data.targets.find(
+                    (t) =>
+                      t.member_id === targetMember.id &&
+                      t.scope === 'member' &&
+                      (t.event_id || null) === (evId || null)
+                  );
+                  if (existing) setTargetCountInput(existing.target_count);
+                }}
+              >
+                <option value="">All Programs (Overall Individual Target)</option>
+                {data.events.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div>
+              <Label>Registration Target Count *</Label>
+              <Input
+                type="number"
+                min={0}
+                value={targetCountInput}
+                onChange={(e) => setTargetCountInput(Number(e.target.value))}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setTargetMember(null)}>
+                Cancel
+              </Button>
+              <Button variant="accent" loading={saving} onClick={handleSaveQuickTarget}>
+                Save Target
+              </Button>
+            </div>
           </div>
         )}
       </Modal>

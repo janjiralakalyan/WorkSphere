@@ -6,10 +6,13 @@ import {
   CheckCircle2,
   CheckSquare,
   ClipboardCheck,
+  Clock,
   Download,
+  Flame,
   PhoneCall,
   Plus,
   Target,
+  Upload,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,7 +21,11 @@ import { useInvalidateWorkspace, useWorkspaceBundle } from '@/hooks/useWorkspace
 import { supabase } from '@/integrations/supabase/client';
 import { formatDateIST, getDaysRemaining, getPersonalizedGreeting, getTodayIST } from '@/utils/ist';
 import { downloadTodaysReportPDF } from '@/utils/dailyPdfReport';
-import { getMemberEffectiveTarget, getMemberVerifiedRegistrations } from '@/utils/metrics';
+import {
+  getMemberEffectiveTarget,
+  getMemberReportedRegistrations,
+  getMemberVerifiedRegistrations,
+} from '@/utils/metrics';
 import { calculateTargetMetrics, extractThresholds } from '@/utils/targets';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { StatCard } from '@/components/ui/StatCard';
@@ -82,7 +89,41 @@ export function MemberDashboardPage() {
       data.registrations,
       data.registrationCounts
     );
+    const overallReported = getMemberReportedRegistrations(
+      profile.id,
+      data.registrations,
+      data.registrationCounts
+    );
+    const overallPending = Math.max(0, overallReported - overallVerified);
     const overallMetrics = calculateTargetMetrics(overallVerified, overallTarget, thresholds);
+
+    const individualTargets = data.targets
+      .filter((t) => t.member_id === profile.id)
+      .map((t) => {
+        const verified = getMemberVerifiedRegistrations(
+          profile.id,
+          data.registrations,
+          data.registrationCounts,
+          t.event_id || undefined,
+          t.period_start || undefined,
+          t.period_end || undefined
+        );
+        const reported = getMemberReportedRegistrations(
+          profile.id,
+          data.registrations,
+          data.registrationCounts,
+          t.event_id || undefined,
+          t.period_start || undefined,
+          t.period_end || undefined
+        );
+        const evName = t.event_id ? data.events.find((e) => e.id === t.event_id)?.name : null;
+        return {
+          target: t,
+          label: evName ? `${evName} (${t.scope})` : `Overall (${t.scope})`,
+          metrics: calculateTargetMetrics(verified, t.target_count, thresholds),
+          pending: Math.max(0, reported - verified),
+        };
+      });
 
     const myReports = data.dailyReports.filter((r) => r.member_id === profile.id);
     const todayReports = myReports.filter((r) => r.report_date === today && r.status !== 'draft');
@@ -104,6 +145,8 @@ export function MemberDashboardPage() {
       dailyTarget,
       todayVerified,
       overallMetrics,
+      overallPending,
+      individualTargets,
       todayReportDone: todayReports.length > 0,
       pendingReports,
       myReports: myReports.slice(0, 5),
@@ -201,6 +244,143 @@ export function MemberDashboardPage() {
         </div>
       </div>
 
+      {/* Spotlight: Individual Registration Target & Status */}
+      <Card className="border-2 border-[#FCA622]/70 bg-gradient-to-br from-white via-[#FFFDF7] to-[#FCA622]/10 shadow-md">
+        <CardHeader className="pb-2">
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#011E39] to-[#182A3A] text-[#FCA622] shadow-sm">
+              <Flame className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base sm:text-lg text-[#011E39]">
+                  My Registration Target & Status
+                </CardTitle>
+                <Badge
+                  tone={
+                    computed.overallMetrics.target === 0
+                      ? 'default'
+                      : computed.overallMetrics.tone === 'primary'
+                      ? 'primary'
+                      : computed.overallMetrics.tone === 'success'
+                      ? 'success'
+                      : computed.overallMetrics.tone === 'warning'
+                      ? 'warning'
+                      : 'danger'
+                  }
+                  dot
+                >
+                  {computed.overallMetrics.target === 0
+                    ? 'Awaiting Target Assignment'
+                    : computed.overallMetrics.statusLabel}
+                </Badge>
+              </div>
+              <CardDescription className="mt-0.5 text-xs sm:text-sm">
+                {computed.overallMetrics.target > 0 ? (
+                  <>
+                    <strong className="text-[#011E39]">{computed.overallMetrics.remaining}</strong> registration
+                    {computed.overallMetrics.remaining === 1 ? '' : 's'} remaining • Admin approval of your uploaded
+                    registrations automatically decreases your remaining count.
+                  </>
+                ) : (
+                  'Your Admin has not assigned an individual registration target yet. Once assigned, your live status appears here.'
+                )}
+              </CardDescription>
+            </div>
+          </div>
+          {computed.overallMetrics.target > 0 && (
+            <div className="text-left sm:text-right shrink-0">
+              <p className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#011E39]">
+                {computed.overallMetrics.remaining}
+                <span className="ml-1 text-xs font-semibold uppercase tracking-wider text-[#64748B]">left</span>
+              </p>
+              <p className="text-[11px] font-semibold text-[#E9982F]">
+                {computed.overallMetrics.percentage}% achieved
+              </p>
+            </div>
+          )}
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <ProgressBar value={computed.overallMetrics.cappedPercentage} tone={computed.overallMetrics.tone} />
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3">
+              <p className="text-[11px] font-medium text-[#64748B]">Assigned Target</p>
+              <p className="mt-0.5 text-xl font-bold text-[#011E39]">{computed.overallMetrics.target}</p>
+            </div>
+            <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3">
+              <p className="text-[11px] font-medium text-emerald-700">Admin Approved</p>
+              <p className="mt-0.5 text-xl font-bold text-[#16A36A]">{computed.overallMetrics.completed}</p>
+            </div>
+            <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-3">
+              <p className="flex items-center gap-1 text-[11px] font-medium text-amber-800">
+                <Clock className="h-3 w-3" /> Pending Approval
+              </p>
+              <p className="mt-0.5 text-xl font-bold text-[#E9982F]">{computed.overallPending}</p>
+            </div>
+            <div className="rounded-xl border border-[#FCA622]/40 bg-[#FCA622]/12 p-3">
+              <p className="text-[11px] font-medium text-[#011E39]">Remaining to Hit</p>
+              <p className="mt-0.5 text-xl font-bold text-[#011E39]">{computed.overallMetrics.remaining}</p>
+            </div>
+          </div>
+
+          {computed.individualTargets.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                Active Target Breakdown
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {computed.individualTargets.map((item) => (
+                  <div
+                    key={item.target.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-[#172033]">{item.label}</p>
+                      <p className="text-[11px] text-[#64748B]">
+                        Approved {item.metrics.completed}/{item.metrics.target}
+                        {item.pending > 0 ? ` • ${item.pending} pending` : ''}
+                      </p>
+                    </div>
+                    <Badge tone={item.metrics.remaining === 0 ? 'success' : 'warning'}>
+                      {item.metrics.remaining} left
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Button
+              size="sm"
+              variant="accent"
+              leftIcon={<Upload className="h-3.5 w-3.5" />}
+              onClick={() => navigate('/registrations?action=upload')}
+            >
+              Upload Registration Sheet
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              onClick={() => navigate('/registrations?action=add')}
+            >
+              Add Student Record
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<Target className="h-3.5 w-3.5" />}
+              onClick={() => navigate('/targets')}
+            >
+              My Targets
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* 4 Key Member Metrics */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
@@ -233,24 +413,6 @@ export function MemberDashboardPage() {
           onClick={() => navigate('/programs')}
         />
       </div>
-
-      {/* Overall Target Progress Card */}
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>Overall Registration Target</CardTitle>
-            <CardDescription>
-              {computed.overallMetrics.remaining} registrations remaining to hit 100%
-            </CardDescription>
-          </div>
-          <Badge tone={computed.overallMetrics.tone === 'primary' ? 'primary' : computed.overallMetrics.tone === 'success' ? 'success' : computed.overallMetrics.tone === 'warning' ? 'warning' : 'danger'}>
-            {computed.overallMetrics.statusLabel}
-          </Badge>
-        </CardHeader>
-        <CardContent>
-          <ProgressBar value={computed.overallMetrics.cappedPercentage} tone={computed.overallMetrics.tone} />
-        </CardContent>
-      </Card>
 
       {/* Today's Tasks + Assigned Programs */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

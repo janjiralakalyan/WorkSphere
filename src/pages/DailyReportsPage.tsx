@@ -267,6 +267,50 @@ export function DailyReportsPage() {
       return;
     }
 
+    // Sync linked daily registration count so Admin approval decreases the member's remaining target
+    if (status === 'approved' || status === 'rejected') {
+      const existingCount = data?.registrationCounts.find(
+        (c) =>
+          c.member_id === rep.member_id &&
+          c.event_id === rep.event_id &&
+          c.report_date === rep.report_date
+      );
+      if (status === 'approved') {
+        if (existingCount && existingCount.approval_status === 'pending') {
+          await supabase
+            .from('registration_counts')
+            .update({
+              approval_status: 'approved',
+              verified_count: existingCount.reported_count,
+              reviewed_by: profile?.id,
+              reviewed_at: new Date().toISOString(),
+            })
+            .eq('id', existingCount.id);
+        } else if (!existingCount && rep.new_registrations > 0) {
+          await supabase.from('registration_counts').insert({
+            member_id: rep.member_id,
+            event_id: rep.event_id,
+            report_date: rep.report_date,
+            reported_count: rep.new_registrations,
+            verified_count: rep.new_registrations,
+            approval_status: 'approved',
+            reviewed_by: profile?.id,
+            reviewed_at: new Date().toISOString(),
+          });
+        }
+      } else if (existingCount && existingCount.approval_status === 'pending') {
+        await supabase
+          .from('registration_counts')
+          .update({
+            approval_status: 'rejected',
+            verified_count: 0,
+            reviewed_by: profile?.id,
+            reviewed_at: new Date().toISOString(),
+          })
+          .eq('id', existingCount.id);
+      }
+    }
+
     await logActivity(`report_${status}`, 'daily_report', rep.id, { member_id: rep.member_id });
     toast.success(`Report marked as ${status.replace('_', ' ')}`);
     setReviewReport(null);
@@ -287,6 +331,39 @@ export function DailyReportsPage() {
       toast.error(error.message);
       return;
     }
+
+    const selectedReports = (data?.dailyReports || []).filter((r) => selectedIds.includes(r.id));
+    for (const rep of selectedReports) {
+      const existingCount = data?.registrationCounts.find(
+        (c) =>
+          c.member_id === rep.member_id &&
+          c.event_id === rep.event_id &&
+          c.report_date === rep.report_date
+      );
+      if (existingCount && existingCount.approval_status === 'pending') {
+        await supabase
+          .from('registration_counts')
+          .update({
+            approval_status: 'approved',
+            verified_count: existingCount.reported_count,
+            reviewed_by: profile?.id,
+            reviewed_at: new Date().toISOString(),
+          })
+          .eq('id', existingCount.id);
+      } else if (!existingCount && rep.new_registrations > 0) {
+        await supabase.from('registration_counts').insert({
+          member_id: rep.member_id,
+          event_id: rep.event_id,
+          report_date: rep.report_date,
+          reported_count: rep.new_registrations,
+          verified_count: rep.new_registrations,
+          approval_status: 'approved',
+          reviewed_by: profile?.id,
+          reviewed_at: new Date().toISOString(),
+        });
+      }
+    }
+
     toast.success(`Approved ${selectedIds.length} daily report(s)`);
     setSelectedIds([]);
     invalidate();

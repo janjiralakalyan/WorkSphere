@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CheckCircle2, Plus, UserPlus, XCircle } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { CheckCircle2, Download, FileSpreadsheet, Plus, Upload, UserPlus, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvalidateWorkspace, useWorkspaceBundle } from '@/hooks/useWorkspaceData';
 import { supabase } from '@/integrations/supabase/client';
+import { logActivity } from '@/services/worksphere';
+import { exportToExcel } from '@/utils/export';
 import { REGISTRATION_SOURCES } from '@/constants/app';
 import type { Registration, RegistrationCount, RegistrationStatus } from '@/types/database';
 import { formatDateIST, getTodayIST } from '@/utils/ist';
@@ -48,6 +51,17 @@ export function RegistrationsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [addStudentOpen, setAddStudentOpen] = useState(false);
   const [addCountOpen, setAddCountOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadEventId, setUploadEventId] = useState('');
+  const [uploadMemberId, setUploadMemberId] = useState('');
+  const [uploadDate, setUploadDate] = useState(getTodayIST());
+  const [uploadSource, setUploadSource] = useState('Sheet Upload');
+  const [uploadFileName, setUploadFileName] = useState('');
+  const [parsedRows, setParsedRows] = useState<
+    Array<{ student_name: string; student_email: string; phone_number: string | null; college: string | null }>
+  >([]);
+  const [uploading, setUploading] = useState(false);
+  const [verifyingAll, setVerifyingAll] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const studentForm = useForm<z.infer<typeof studentSchema>>({
@@ -74,11 +88,15 @@ export function RegistrationsPage() {
   });
 
   useEffect(() => {
-    if (searchParams.get('action') === 'add') {
+    const action = searchParams.get('action');
+    if (action === 'add') {
       setAddStudentOpen(true);
       setSearchParams({}, { replace: true });
+    } else if (action === 'upload') {
+      setUploadOpen(true);
+      setSearchParams({}, { replace: true });
     }
-  }, [searchParams]);
+  }, [searchParams, setSearchParams]);
 
   const visibleRegistrations = useMemo(() => {
     if (!data) return [];
@@ -186,8 +204,231 @@ export function RegistrationsPage() {
       toast.error(error.message);
       return;
     }
-    toast.success(approved ? 'Count verified & approved' : 'Count rejected');
+    toast.success(approved ? 'Count verified & approved — target updated' : 'Count rejected');
     invalidate();
+  };
+
+  const handleDownloadSample = () => {
+    exportToExcel(
+      [
+        {
+          'Student Name': 'Aarav Sharma',
+          'Student Email': 'aarav.sharma@example.edu',
+          'Phone Number': '9876543210',
+          College: 'CBIT Hyderabad',
+        },
+        {
+          'Student Name': 'Priya Nair',
+          'Student Email': 'priya.nair@example.edu',
+          'Phone Number': '9123456789',
+          College: 'VNR VJIET',
+        },
+      ],
+      'WorkSphere_Registration_Upload_Template',
+      'Registrations'
+    );
+    toast.success('Sample Excel template downloaded');
+  };
+
+  const handleSheetFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadFileName(file.name);
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: '' });
+
+      const seenEmails = new Set<string>();
+      const normalized: Array<{
+        student_name: string;
+        student_email: string;
+        phone_number: string | null;
+        college: string | null;
+      }> = [];
+
+      rawRows.forEach((row, idx) => {
+        const lowerMap = new Map<string, string>();
+        Object.entries(row).forEach(([k, v]) => {
+          lowerMap.set(k.trim().toLowerCase(), String(v ?? '').trim());
+        });
+
+        const studentName =
+          lowerMap.get('student name') ||
+          lowerMap.get('student_name') ||
+          lowerMap.get('name') ||
+          lowerMap.get('full name') ||
+          '';
+
+        const rawEmail =
+          lowerMap.get('student email') ||
+          lowerMap.get('student_email') ||
+          lowerMap.get('email') ||
+          lowerMap.get('mail') ||
+          '';
+
+        const phone =
+          lowerMap.get('phone number') ||
+          lowerMap.get('phone_number') ||
+          lowerMap.get('phone') ||
+          lowerMap.get('contact number') ||
+          lowerMap.get('contact') ||
+          lowerMap.get('mobile') ||
+          '';
+
+        const college =
+          lowerMap.get('college') ||
+          lowerMap.get('college name') ||
+          lowerMap.get('campus') ||
+          lowerMap.get('institution') ||
+          '';
+
+        if (!studentName && !rawEmail && !phone) return;
+
+        const cleanName = studentName || `Student ${idx + 1}`;
+        const slug = `${cleanName}_${phone || idx + 1}`
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '.')
+          .replace(/^\.+|\.+$/g, '');
+        const email = (rawEmail || `${slug || `row.${idx + 1}`}@sheet.studentforge.local`).toLowerCase();
+
+        if (seenEmails.has(email)) return;
+        seenEmails.add(email);
+
+        normalized.push({
+          student_name: cleanName,
+          student_email: email,
+          phone_number: phone || null,
+          college: college || null,
+        });
+      });
+
+      if (normalized.length === 0) {
+        toast.error('No valid student registration rows found. Check the column structure below.');
+      }
+      setParsedRows(normalized);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to parse spreadsheet');
+      setParsedRows([]);
+    }
+  };
+
+  const handleImportSheet = async () => {
+    if (!profile || !data) return;
+    if (!uploadEventId) {
+      toast.error('Please select a program');
+      return;
+    }
+    if (parsedRows.length === 0) {
+      toast.error('Please choose a spreadsheet with valid rows');
+      return;
+    }
+
+    const ownerMemberId = isManagement && uploadMemberId ? uploadMemberId : profile.id;
+    const existingEmails = new Set(
+      data.registrations
+        .filter((r) => r.event_id === uploadEventId)
+        .map((r) => r.student_email.trim().toLowerCase())
+    );
+    const freshRows = parsedRows.filter((r) => !existingEmails.has(r.student_email));
+    const skippedCount = parsedRows.length - freshRows.length;
+
+    if (freshRows.length === 0) {
+      toast.error('All students in this sheet are already recorded for the selected program.');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const payloadRows = freshRows.map((row) => ({
+        event_id: uploadEventId,
+        member_id: ownerMemberId,
+        student_name: row.student_name,
+        student_email: row.student_email,
+        phone_number: row.phone_number,
+        college: row.college,
+        registration_date: uploadDate,
+        registration_source: uploadSource || 'Sheet Upload',
+        status: 'pending' as const,
+      }));
+
+      for (let i = 0; i < payloadRows.length; i += 200) {
+        const chunk = payloadRows.slice(i, i + 200);
+        const { error } = await supabase.from('registrations').insert(chunk);
+        if (error) throw error;
+      }
+
+      await logActivity('registrations_sheet_uploaded', 'registration', null, {
+        event_id: uploadEventId,
+        member_id: ownerMemberId,
+        inserted: payloadRows.length,
+        skipped: skippedCount,
+      });
+
+      toast.success(
+        `Uploaded ${payloadRows.length} registration(s) as Pending Approval${
+          skippedCount > 0 ? ` (${skippedCount} duplicates skipped)` : ''
+        }. Once approved by Admin, your remaining target decreases automatically.`
+      );
+      setUploadOpen(false);
+      setParsedRows([]);
+      setUploadFileName('');
+      invalidate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to upload registration sheet');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleBulkVerifyPending = async () => {
+    if (!profile || !isManagement) return;
+    setVerifyingAll(true);
+    try {
+      if (tab === 'individual') {
+        const pendingIds = visibleRegistrations.filter((r) => r.status === 'pending').map((r) => r.id);
+        if (pendingIds.length === 0) return;
+        for (let i = 0; i < pendingIds.length; i += 200) {
+          const chunk = pendingIds.slice(i, i + 200);
+          const { error } = await supabase
+            .from('registrations')
+            .update({
+              status: 'verified',
+              verified_by: profile.id,
+              verified_at: new Date().toISOString(),
+            })
+            .in('id', chunk);
+          if (error) throw error;
+        }
+        await logActivity('registrations_bulk_verified', 'registration', null, { count: pendingIds.length });
+        toast.success(`Verified ${pendingIds.length} registration(s) — deducted from member targets!`);
+      } else {
+        const pendingCounts = visibleCounts.filter((c) => c.approval_status === 'pending');
+        if (pendingCounts.length === 0) return;
+        for (const cnt of pendingCounts) {
+          const { error } = await supabase
+            .from('registration_counts')
+            .update({
+              approval_status: 'approved',
+              verified_count: cnt.reported_count,
+              reviewed_by: profile.id,
+              reviewed_at: new Date().toISOString(),
+            })
+            .eq('id', cnt.id);
+          if (error) throw error;
+        }
+        await logActivity('registration_counts_bulk_approved', 'registration_count', null, {
+          count: pendingCounts.length,
+        });
+        toast.success(`Approved ${pendingCounts.length} daily count log(s) — deducted from member targets!`);
+      }
+      invalidate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Bulk verification failed');
+    } finally {
+      setVerifyingAll(false);
+    }
   };
 
   if (isLoading || !data) return <TableSkeleton rows={6} />;
@@ -363,11 +604,20 @@ export function RegistrationsPage() {
     visibleCounts
       .filter((c) => c.approval_status === 'approved')
       .reduce((s, c) => s + c.verified_count, 0);
+  const pendingTotal =
+    visibleRegistrations.filter((r) => r.status === 'pending').length +
+    visibleCounts
+      .filter((c) => c.approval_status === 'pending')
+      .reduce((s, c) => s + c.reported_count, 0);
   const reportedTotal =
     visibleRegistrations.filter((r) => r.status !== 'rejected' && r.status !== 'cancelled').length +
     visibleCounts
       .filter((c) => c.approval_status !== 'rejected')
       .reduce((s, c) => s + c.reported_count, 0);
+  const pendingInCurrentTab =
+    tab === 'individual'
+      ? visibleRegistrations.filter((r) => r.status === 'pending').length
+      : visibleCounts.filter((c) => c.approval_status === 'pending').length;
 
   return (
     <div className="space-y-6">
@@ -375,11 +625,25 @@ export function RegistrationsPage() {
         <div>
           <h1 className="text-xl font-bold text-[#172033]">Student Registrations</h1>
           <p className="text-xs text-[#64748B]">
-            Verified: <strong className="text-[#16A36A]">{verifiedTotal}</strong> • Reported Total:{' '}
+            Approved (Target Deducted): <strong className="text-[#16A36A]">{verifiedTotal}</strong> • Pending Admin
+            Approval: <strong className="text-[#E9982F]">{pendingTotal}</strong> • Reported Total:{' '}
             <strong className="text-[#172033]">{reportedTotal}</strong>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {isManagement && pendingInCurrentTab > 0 && (
+            <Button
+              variant="success"
+              loading={verifyingAll}
+              leftIcon={<CheckCircle2 className="h-4 w-4" />}
+              onClick={handleBulkVerifyPending}
+            >
+              Verify All Pending ({pendingInCurrentTab})
+            </Button>
+          )}
+          <Button variant="accent" leftIcon={<Upload className="h-4 w-4" />} onClick={() => setUploadOpen(true)}>
+            Upload Data Sheet
+          </Button>
           <Button variant="outline" onClick={() => setAddCountOpen(true)}>
             + Log Daily Count
           </Button>
@@ -636,6 +900,156 @@ export function RegistrationsPage() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Upload Registration Data Sheet Modal */}
+      <Modal
+        open={uploadOpen}
+        onClose={() => {
+          setUploadOpen(false);
+          setParsedRows([]);
+          setUploadFileName('');
+        }}
+        title="Upload Registration Data Sheet (.xlsx / .csv)"
+        description="Uploaded student registrations stay Pending until Admin approves them. Upon approval, the count is deducted from the member's remaining target."
+        size="lg"
+      >
+        <div className="space-y-4">
+          <div className="rounded-xl border border-[#FCA622]/40 bg-[#FCA622]/8 p-3.5 text-xs space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold text-[#011E39]">
+                <FileSpreadsheet className="h-4 w-4 text-[#E9982F]" />
+                <span>Expected Spreadsheet Columns</span>
+              </div>
+              <Button size="xs" variant="outline" leftIcon={<Download className="h-3.5 w-3.5" />} onClick={handleDownloadSample}>
+                Download Sample (.xlsx)
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="rounded-lg bg-white px-2.5 py-1.5 border border-slate-200">
+                <p className="font-semibold text-[#172033]">Student Name</p>
+                <p className="text-[10px] text-[#64748B]">Required</p>
+              </div>
+              <div className="rounded-lg bg-white px-2.5 py-1.5 border border-slate-200">
+                <p className="font-semibold text-[#172033]">Student Email</p>
+                <p className="text-[10px] text-[#64748B]">Recommended (unique)</p>
+              </div>
+              <div className="rounded-lg bg-white px-2.5 py-1.5 border border-slate-200">
+                <p className="font-semibold text-[#172033]">Phone Number</p>
+                <p className="text-[10px] text-[#64748B]">Optional / Contact</p>
+              </div>
+              <div className="rounded-lg bg-white px-2.5 py-1.5 border border-slate-200">
+                <p className="font-semibold text-[#172033]">College</p>
+                <p className="text-[10px] text-[#64748B]">Optional campus</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <Label>Program *</Label>
+              <Select value={uploadEventId} onChange={(e) => setUploadEventId(e.target.value)}>
+                <option value="">Select program...</option>
+                {data.events.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label>Registration Date *</Label>
+              <Input type="date" value={uploadDate} onChange={(e) => setUploadDate(e.target.value)} />
+            </div>
+            {isManagement && (
+              <div>
+                <Label>Attribute to Member (Optional)</Label>
+                <Select value={uploadMemberId} onChange={(e) => setUploadMemberId(e.target.value)}>
+                  <option value="">Myself ({profile?.full_name})</option>
+                  {data.profiles
+                    .filter((p) => p.role === 'member' && p.status === 'active')
+                    .map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.full_name} ({m.employee_id || m.department})
+                      </option>
+                    ))}
+                </Select>
+              </div>
+            )}
+            <div>
+              <Label>Source</Label>
+              <Select value={uploadSource} onChange={(e) => setUploadSource(e.target.value)}>
+                <option value="Sheet Upload">Sheet Upload</option>
+                {REGISTRATION_SOURCES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+
+          <div>
+            <Label>Select Excel (.xlsx / .xls) or CSV File *</Label>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={handleSheetFileChange}
+              className="mt-1 block w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-[#172033] file:mr-3 file:rounded-lg file:border-0 file:bg-[#011E39] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#182A3A] cursor-pointer"
+            />
+            {uploadFileName && (
+              <p className="mt-1 text-xs text-[#64748B]">
+                Loaded <strong>{uploadFileName}</strong> — <strong>{parsedRows.length}</strong> valid student row(s) ready
+              </p>
+            )}
+          </div>
+
+          {parsedRows.length > 0 && (
+            <div className="max-h-44 overflow-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="sticky top-0 bg-slate-100 text-[#172033]">
+                  <tr>
+                    <th className="px-3 py-2">Student Name</th>
+                    <th className="px-3 py-2">Email</th>
+                    <th className="px-3 py-2">Phone</th>
+                    <th className="px-3 py-2">College</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {parsedRows.slice(0, 8).map((row, idx) => (
+                    <tr key={`${row.student_email}-${idx}`}>
+                      <td className="px-3 py-1.5 font-medium text-[#172033]">{row.student_name}</td>
+                      <td className="px-3 py-1.5 text-[#64748B]">{row.student_email}</td>
+                      <td className="px-3 py-1.5 font-mono text-[#64748B]">{row.phone_number || '—'}</td>
+                      <td className="px-3 py-1.5 text-[#64748B]">{row.college || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {parsedRows.length > 8 && (
+                <p className="border-t border-slate-100 bg-slate-50 px-3 py-1.5 text-[11px] text-[#64748B]">
+                  Showing first 8 of {parsedRows.length} rows
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setUploadOpen(false);
+                setParsedRows([]);
+                setUploadFileName('');
+              }}
+            >
+              Cancel
+            </Button>
+            <Button variant="accent" loading={uploading} onClick={handleImportSheet}>
+              Upload {parsedRows.length > 0 ? `${parsedRows.length} Registrations` : 'Sheet'}
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
