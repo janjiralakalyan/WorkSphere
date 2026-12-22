@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
+  AlertTriangle,
   Building2,
   CheckCircle2,
   Database,
@@ -12,6 +13,7 @@ import {
   PhoneCall,
   Plus,
   Search,
+  Shuffle,
   Trash2,
   Upload,
   UserCheck,
@@ -22,6 +24,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useInvalidateWorkspace, useWorkspaceBundle } from '@/hooks/useWorkspaceData';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/services/worksphere';
+import { DEPARTMENTS, ROLE_LABELS } from '@/constants/app';
 import type { LeadCallLogEntry, LeadCallStatus, StudentLead } from '@/types/database';
 import { formatDateIST, formatDateTimeIST, getISTParts, getTodayIST } from '@/utils/ist';
 import { exportToCSV, exportToExcel } from '@/utils/export';
@@ -64,6 +67,11 @@ interface ParsedLeadRow {
 
 function cleanPhoneDigits(phone: string) {
   return phone.replace(/[^\d]/g, '');
+}
+
+function phoneCanonicalKey(phone: string) {
+  const digits = cleanPhoneDigits(phone);
+  return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
 function formatTelHref(phone: string) {
@@ -118,12 +126,25 @@ export function StudentDataPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [batchName, setBatchName] = useState('');
   const [uploadEventId, setUploadEventId] = useState('');
-  const [assignMode, setAssignMode] = useState<'pool' | 'round_robin' | 'single'>('pool');
+  const [assignMode, setAssignMode] = useState<'segregate' | 'single' | 'pool'>('segregate');
+  const [uploadDeptFilter, setUploadDeptFilter] = useState<string>('Marketing');
+  const [uploadMemberIds, setUploadMemberIds] = useState<string[]>([]);
   const [assignSingleId, setAssignSingleId] = useState('');
+  const [skipExistingPhones, setSkipExistingPhones] = useState(true);
   const [parsedRows, setParsedRows] = useState<ParsedLeadRow[]>([]);
   const [skippedCount, setSkippedCount] = useState(0);
+  const [duplicateInSheetCount, setDuplicateInSheetCount] = useState(0);
   const [fileName, setFileName] = useState('');
   const [uploading, setUploading] = useState(false);
+
+  // Segregate Existing Uploaded Data Modal state (Admin / PL)
+  const [segregateOpen, setSegregateOpen] = useState(false);
+  const [segregateBatch, setSegregateBatch] = useState<string>('all');
+  const [segregateOnlyUnassigned, setSegregateOnlyUnassigned] = useState(true);
+  const [segregateKeepCalled, setSegregateKeepCalled] = useState(true);
+  const [segregateDeptFilter, setSegregateDeptFilter] = useState<string>('Marketing');
+  const [segregateMemberIds, setSegregateMemberIds] = useState<string[]>([]);
+  const [segregating, setSegregating] = useState(false);
 
   // Single Lead Add Modal (Admin / PL)
   const [addOpen, setAddOpen] = useState(false);
@@ -179,7 +200,11 @@ export function StudentDataPage() {
       if (batchFilter !== 'all' && l.batch_name !== batchFilter) return false;
       if (collegeFilter !== 'all' && l.college_name !== collegeFilter) return false;
       if (isManagement && employeeFilter !== 'all') {
-        if (l.assigned_to !== employeeFilter && l.last_called_by !== employeeFilter) return false;
+        if (employeeFilter === 'unassigned') {
+          if (l.assigned_to !== null) return false;
+        } else if (l.assigned_to !== employeeFilter && l.last_called_by !== employeeFilter) {
+          return false;
+        }
       }
       if (!q) return true;
       return (
@@ -297,7 +322,65 @@ export function StudentDataPage() {
 
   if (isLoading || !data) return <ListSkeleton rows={6} />;
 
-  const activeMembers = data.profiles.filter((p) => p.role === 'member' && p.status === 'active');
+  const activeStaff = data.profiles.filter((p) => p.status === 'active');
+  const activeMembers = activeStaff.filter((p) => p.role === 'member');
+  const availableDepartments = Array.from(
+    new Set([
+      ...DEPARTMENTS.map((d) => d.name),
+      ...activeStaff.map((p) => p.department || 'Marketing'),
+    ])
+  );
+  const unassignedCount = leads.filter((l) => l.assigned_to === null).length;
+
+  const getDefaultMemberIdsForDept = (dept: string) => {
+    const deptMembers = activeStaff.filter(
+      (p) => p.role === 'member' && (dept === 'all' || (p.department || 'Marketing') === dept)
+    );
+    if (deptMembers.length > 0) return deptMembers.map((p) => p.id);
+    if (activeMembers.length > 0) return activeMembers.map((p) => p.id);
+    return activeStaff.map((p) => p.id);
+  };
+
+  const openUploadModal = () => {
+    const hasMarketing = activeStaff.some((p) => (p.department || 'Marketing') === 'Marketing' && p.role === 'member');
+    const initialDept = hasMarketing ? 'Marketing' : 'all';
+    setUploadDeptFilter(initialDept);
+    setUploadMemberIds(getDefaultMemberIdsForDept(initialDept));
+    setAssignMode('segregate');
+    setUploadOpen(true);
+  };
+
+  const openSegregateModal = (presetBatch?: string) => {
+    const hasMarketing = activeStaff.some((p) => (p.department || 'Marketing') === 'Marketing' && p.role === 'member');
+    const initialDept = hasMarketing ? 'Marketing' : 'all';
+    const targetBatch = presetBatch && presetBatch !== 'all' ? presetBatch : 'all';
+    const hasUnassignedInScope = data.studentLeads.some(
+      (l) => (targetBatch === 'all' || l.batch_name === targetBatch) && l.assigned_to === null
+    );
+    setSegregateBatch(targetBatch);
+    setSegregateOnlyUnassigned(hasUnassignedInScope);
+    setSegregateKeepCalled(true);
+    setSegregateDeptFilter(initialDept);
+    setSegregateMemberIds(getDefaultMemberIdsForDept(initialDept));
+    setSegregateOpen(true);
+  };
+
+  const toggleSelectionId = (list: string[], setList: (next: string[]) => void, id: string) => {
+    setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  };
+
+  const segregateCandidateLeads = data.studentLeads.filter((l) => {
+    if (segregateBatch !== 'all' && l.batch_name !== segregateBatch) return false;
+    if (segregateOnlyUnassigned && l.assigned_to !== null) return false;
+    if (segregateKeepCalled && l.call_count > 0 && l.assigned_to !== null) return false;
+    return true;
+  });
+
+  const existingPhoneSet = new Set(data.studentLeads.map((l) => phoneCanonicalKey(l.contact_number)).filter(Boolean));
+  const uploadRowsToInsert = skipExistingPhones
+    ? parsedRows.filter((r) => !existingPhoneSet.has(phoneCanonicalKey(r.contact_number)))
+    : parsedRows;
+  const alreadyInDbCount = parsedRows.length - uploadRowsToInsert.length;
 
   const openLeadDetail = (lead: StudentLead) => {
     setSelectedLeadId(lead.id);
@@ -325,9 +408,10 @@ export function StudentDataPage() {
     };
     const nextLogs = [entry, ...(Array.isArray(lead.call_logs) ? lead.call_logs : [])];
 
-    const { error } = await supabase
+      const { error } = await supabase
       .from('student_leads')
       .update({
+        assigned_to: lead.assigned_to || profile.id,
         call_count: channel === 'call' ? lead.call_count + 1 : lead.call_count,
         whatsapp_count: channel === 'whatsapp' ? lead.whatsapp_count + 1 : lead.whatsapp_count,
         call_status: nextStatus,
@@ -370,6 +454,7 @@ export function StudentDataPage() {
       const { error } = await supabase
         .from('student_leads')
         .update({
+          assigned_to: selectedLead.assigned_to || profile.id,
           call_status: detailStatus,
           call_count: incrementIfNeverCalled,
           next_follow_up_date: detailNextDate || null,
@@ -435,7 +520,9 @@ export function StudentDataPage() {
       });
 
       const valid: ParsedLeadRow[] = [];
+      const seenSheetPhones = new Set<string>();
       let skipped = 0;
+      let dupInSheet = 0;
 
       for (const r of rawRows) {
         const college = pickField(r, ['collegename', 'college', 'institution', 'university', 'campus']);
@@ -454,6 +541,12 @@ export function StudentDataPage() {
           skipped += 1;
           continue;
         }
+        const phoneKey = phoneCanonicalKey(phone);
+        if (seenSheetPhones.has(phoneKey)) {
+          dupInSheet += 1;
+          continue;
+        }
+        seenSheetPhones.add(phoneKey);
         valid.push({
           college_name: college || 'Not Specified',
           student_name: student,
@@ -463,10 +556,15 @@ export function StudentDataPage() {
 
       setParsedRows(valid);
       setSkippedCount(skipped);
+      setDuplicateInSheetCount(dupInSheet);
       if (valid.length === 0) {
         toast.error('No valid rows found. Check that columns are named College Name, Student Name, and Contact Number.');
       } else {
-        toast.success(`Parsed ${valid.length} student record(s) ready to upload`);
+        toast.success(
+          `Parsed ${valid.length} unique student record(s)${
+            dupInSheet > 0 ? ` (${dupInSheet} duplicate numbers removed)` : ''
+          }`
+        );
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to read Excel file');
@@ -475,20 +573,28 @@ export function StudentDataPage() {
 
   const handleUploadSubmit = async () => {
     if (!profile || parsedRows.length === 0) return;
+    if (uploadRowsToInsert.length === 0) {
+      toast.error('All student numbers in this file are already in the Student Data Bank.');
+      return;
+    }
     if (assignMode === 'single' && !assignSingleId) {
-      toast.error('Select a marketing member to assign these records');
+      toast.error('Select a team member to assign these records');
+      return;
+    }
+    if (assignMode === 'segregate' && uploadMemberIds.length === 0) {
+      toast.error('Select at least one department member to segregate the uploaded records');
       return;
     }
 
     setUploading(true);
     try {
       const effectiveBatch = batchName.trim() || `Upload ${today}`;
-      const rowsToInsert = parsedRows.map((r, idx) => {
+      const rowsToInsert = uploadRowsToInsert.map((r, idx) => {
         let assignedTo: string | null = null;
         if (assignMode === 'single') {
           assignedTo = assignSingleId;
-        } else if (assignMode === 'round_robin' && activeMembers.length > 0) {
-          assignedTo = activeMembers[idx % activeMembers.length].id;
+        } else if (assignMode === 'segregate' && uploadMemberIds.length > 0) {
+          assignedTo = uploadMemberIds[idx % uploadMemberIds.length];
         }
 
         return {
@@ -514,12 +620,18 @@ export function StudentDataPage() {
         batch: effectiveBatch,
         count: rowsToInsert.length,
         assign_mode: assignMode,
+        member_count: assignMode === 'segregate' ? uploadMemberIds.length : assignMode === 'single' ? 1 : 0,
       });
 
-      toast.success(`Uploaded ${rowsToInsert.length} student records to ${effectiveBatch}!`);
+      toast.success(
+        assignMode === 'segregate'
+          ? `Uploaded & segregated ${rowsToInsert.length} unique students exclusively across ${uploadMemberIds.length} member(s) — zero overlap!`
+          : `Uploaded ${rowsToInsert.length} student records to ${effectiveBatch}!`
+      );
       setUploadOpen(false);
       setParsedRows([]);
       setSkippedCount(0);
+      setDuplicateInSheetCount(0);
       setFileName('');
       setBatchName('');
       setUploadEventId('');
@@ -528,6 +640,57 @@ export function StudentDataPage() {
       toast.error(err instanceof Error ? err.message : 'Failed to upload student sheet');
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleSegregateExisting = async () => {
+    if (!profile) return;
+    if (segregateMemberIds.length === 0) {
+      toast.error('Select at least one person from the department to receive leads');
+      return;
+    }
+    if (segregateCandidateLeads.length === 0) {
+      toast.error('No matching student records found to segregate');
+      return;
+    }
+
+    setSegregating(true);
+    try {
+      const groupedByMember = new Map<string, string[]>();
+      segregateCandidateLeads.forEach((lead, idx) => {
+        const memberId = segregateMemberIds[idx % segregateMemberIds.length];
+        const bucket = groupedByMember.get(memberId) || [];
+        bucket.push(lead.id);
+        groupedByMember.set(memberId, bucket);
+      });
+
+      for (const [memberId, leadIds] of groupedByMember.entries()) {
+        for (let i = 0; i < leadIds.length; i += 200) {
+          const chunk = leadIds.slice(i, i + 200);
+          const { error } = await supabase
+            .from('student_leads')
+            .update({ assigned_to: memberId })
+            .in('id', chunk);
+          if (error) throw error;
+        }
+      }
+
+      await logActivity('student_leads_segregated', 'student_leads', null, {
+        batch: segregateBatch,
+        total_leads: segregateCandidateLeads.length,
+        member_count: segregateMemberIds.length,
+        only_unassigned: segregateOnlyUnassigned,
+      });
+
+      toast.success(
+        `Segregated ${segregateCandidateLeads.length} student record(s) exclusively across ${segregateMemberIds.length} member(s) — no double calls!`
+      );
+      setSegregateOpen(false);
+      invalidate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to segregate student records');
+    } finally {
+      setSegregating(false);
     }
   };
 
@@ -631,16 +794,47 @@ export function StudentDataPage() {
           )}
           {isManagement && (
             <>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<Shuffle className="h-4 w-4 text-[#E9982F]" />}
+                onClick={() => openSegregateModal(batchFilter)}
+              >
+                Segregate Leads{unassignedCount > 0 ? ` (${unassignedCount})` : ''}
+              </Button>
               <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAddOpen(true)}>
                 Add Student
               </Button>
-              <Button variant="accent" size="sm" leftIcon={<Upload className="h-4 w-4" />} onClick={() => setUploadOpen(true)}>
+              <Button variant="accent" size="sm" leftIcon={<Upload className="h-4 w-4" />} onClick={openUploadModal}>
                 Upload Excel Sheet
               </Button>
             </>
           )}
         </div>
       </div>
+
+      {/* Double-Call Prevention Banner for Unassigned Pool Leads */}
+      {isManagement && unassignedCount > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#FCA622]/60 bg-[#FCA622]/12 px-4 py-3 text-xs">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#E9982F] mt-0.5 sm:mt-0" />
+            <p className="text-[#011E39]">
+              <strong>{unassignedCount} student record(s)</strong> are currently unassigned (Shared Pool) and visible to
+              all marketing members. Segregate them individually to selected department members so{' '}
+              <strong>no double calls</strong> happen between teammates.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="accent"
+            className="shrink-0 w-full sm:w-auto"
+            leftIcon={<Shuffle className="h-3.5 w-3.5" />}
+            onClick={() => openSegregateModal(batchFilter)}
+          >
+            Segregate Now
+          </Button>
+        </div>
+      )}
 
       {/* Traction KPIs (All Devices: 2-col Mobile, 4-col Desktop) */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -771,8 +965,9 @@ export function StudentDataPage() {
           </Select>
 
           {isManagement && (
-            <Select className="w-full sm:w-40 h-9 text-xs" value={employeeFilter} onChange={(e) => setEmployeeFilter(e.target.value)}>
+            <Select className="w-full sm:w-44 h-9 text-xs" value={employeeFilter} onChange={(e) => setEmployeeFilter(e.target.value)}>
               <option value="all">All Employees</option>
+              <option value="unassigned">Unassigned Pool ({unassignedCount})</option>
               {data.profiles.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.full_name}
@@ -782,15 +977,26 @@ export function StudentDataPage() {
           )}
 
           {isManagement && batchFilter !== 'all' && (
-            <Button
-              size="xs"
-              variant="danger"
-              leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-              onClick={() => setDeleteBatchName(batchFilter)}
-              className="col-span-2 sm:col-span-1 justify-center"
-            >
-              Delete Batch
-            </Button>
+            <div className="col-span-2 sm:col-span-1 flex gap-2">
+              <Button
+                size="xs"
+                variant="outline"
+                leftIcon={<Shuffle className="h-3.5 w-3.5 text-[#E9982F]" />}
+                onClick={() => openSegregateModal(batchFilter)}
+                className="flex-1 sm:flex-initial justify-center"
+              >
+                Segregate Batch
+              </Button>
+              <Button
+                size="xs"
+                variant="danger"
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                onClick={() => setDeleteBatchName(batchFilter)}
+                className="flex-1 sm:flex-initial justify-center"
+              >
+                Delete Batch
+              </Button>
+            </div>
           )}
 
           {(query || statusFilter !== 'all' || batchFilter !== 'all' || collegeFilter !== 'all' || employeeFilter !== 'all') && (
@@ -824,7 +1030,7 @@ export function StudentDataPage() {
           }
           action={
             isManagement ? (
-              <Button size="sm" variant="accent" leftIcon={<Upload className="h-4 w-4" />} onClick={() => setUploadOpen(true)}>
+              <Button size="sm" variant="accent" leftIcon={<Upload className="h-4 w-4" />} onClick={openUploadModal}>
                 Upload Excel Sheet
               </Button>
             ) : undefined
@@ -862,10 +1068,12 @@ export function StudentDataPage() {
                         {lead.college_name}
                       </span>
                       <span className="font-mono font-semibold text-[#010B1C]">{lead.contact_number}</span>
-                      {assignedUser && (
+                      {assignedUser ? (
                         <span>
                           Assigned: <strong className="text-[#011E39]">{assignedUser.full_name}</strong>
                         </span>
+                      ) : (
+                        <span className="font-medium text-[#E9982F]">Unassigned Pool</span>
                       )}
                     </div>
 
@@ -1051,22 +1259,22 @@ export function StudentDataPage() {
               <Label>Assignment Mode</Label>
               <Select
                 value={assignMode}
-                onChange={(e) => setAssignMode(e.target.value as 'pool' | 'round_robin' | 'single')}
+                onChange={(e) => setAssignMode(e.target.value as 'segregate' | 'single' | 'pool')}
               >
-                <option value="pool">Shared Pool (Visible to All Marketing Members)</option>
-                <option value="round_robin">Auto-Distribute Equally (Round-Robin)</option>
+                <option value="segregate">Segregate Equally to Selected Dept Members (No Double Calls)</option>
                 <option value="single">Assign All to Specific Member</option>
+                <option value="pool">Shared Pool (Unassigned — Visible to All)</option>
               </Select>
             </div>
 
             {assignMode === 'single' && (
               <div>
-                <Label>Select Marketing Member *</Label>
+                <Label>Select Team Member *</Label>
                 <Select value={assignSingleId} onChange={(e) => setAssignSingleId(e.target.value)}>
                   <option value="">Choose member...</option>
-                  {activeMembers.map((m) => (
+                  {activeStaff.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.full_name} {m.employee_id ? `(${m.employee_id})` : ''}
+                      {m.full_name} ({m.department || 'Marketing'}{m.employee_id ? ` • ${m.employee_id}` : ''})
                     </option>
                   ))}
                 </Select>
@@ -1074,29 +1282,143 @@ export function StudentDataPage() {
             )}
           </div>
 
+          {/* Department & Individual Member Picker for Segregation */}
+          {assignMode === 'segregate' && (
+            <div className="rounded-xl border border-slate-200 bg-[#F4F5F7]/70 p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-[#010B1C]">Select Department People for Exclusive Split</p>
+                  <p className="text-[11px] text-[#64748B]">
+                    Each student will be assigned to only 1 selected person so no double calls happen.
+                  </p>
+                </div>
+                <Select
+                  className="w-full sm:w-44 h-8 text-xs"
+                  value={uploadDeptFilter}
+                  onChange={(e) => {
+                    const dept = e.target.value;
+                    setUploadDeptFilter(dept);
+                    setUploadMemberIds(getDefaultMemberIdsForDept(dept));
+                  }}
+                >
+                  <option value="all">All Departments</option>
+                  {availableDepartments.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setUploadMemberIds(
+                      activeStaff
+                        .filter((p) => uploadDeptFilter === 'all' || (p.department || 'Marketing') === uploadDeptFilter)
+                        .map((p) => p.id)
+                    )
+                  }
+                  className="rounded-md border border-slate-200 bg-white px-2 py-1 font-medium text-[#011E39] hover:bg-slate-50 cursor-pointer"
+                >
+                  Select All in Filter
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUploadMemberIds(getDefaultMemberIdsForDept(uploadDeptFilter))}
+                  className="rounded-md border border-slate-200 bg-white px-2 py-1 font-medium text-[#011E39] hover:bg-slate-50 cursor-pointer"
+                >
+                  Only Members
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUploadMemberIds([])}
+                  className="rounded-md border border-slate-200 bg-white px-2 py-1 font-medium text-[#64748B] hover:bg-slate-50 cursor-pointer"
+                >
+                  Clear
+                </button>
+                <span className="ml-auto font-semibold text-[#011E39]">
+                  {uploadMemberIds.length} selected
+                  {uploadRowsToInsert.length > 0 && uploadMemberIds.length > 0
+                    ? ` (~${Math.ceil(uploadRowsToInsert.length / uploadMemberIds.length)} leads each)`
+                    : ''}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto">
+                {activeStaff
+                  .filter((p) => uploadDeptFilter === 'all' || (p.department || 'Marketing') === uploadDeptFilter)
+                  .map((m) => {
+                    const checked = uploadMemberIds.includes(m.id);
+                    const currentAssigned = data.studentLeads.filter((l) => l.assigned_to === m.id).length;
+                    return (
+                      <label
+                        key={m.id}
+                        className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs cursor-pointer transition-colors ${
+                          checked ? 'border-[#011E39] bg-white shadow-2xs' : 'border-slate-200 bg-white/60 text-[#64748B]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleSelectionId(uploadMemberIds, setUploadMemberIds, m.id)}
+                            className="h-3.5 w-3.5 rounded border-slate-300 text-[#011E39]"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[#010B1C]">{m.full_name}</p>
+                            <p className="truncate text-[10px] text-[#64748B]">
+                              {m.department || 'Marketing'} • {ROLE_LABELS[m.role]}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-[10px] font-medium text-[#64748B]">
+                          {currentAssigned} held
+                        </span>
+                      </label>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
+          {/* Duplicate Protection Toggle */}
+          <label className="flex items-center gap-2 text-xs text-[#011E39] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={skipExistingPhones}
+              onChange={(e) => setSkipExistingPhones(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-[#011E39]"
+            />
+            <span>Skip phone numbers already present in Student Data Bank (prevents duplicate calling)</span>
+          </label>
+
           {/* Parsed Preview */}
           {parsedRows.length > 0 && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-800">
                   <CheckCircle2 className="h-4 w-4 text-[#16A36A]" />
-                  {parsedRows.length} valid student row(s) ready
+                  {uploadRowsToInsert.length} new student row(s) ready
                 </span>
-                {skippedCount > 0 && (
-                  <span className="text-[11px] text-amber-700">{skippedCount} incomplete row(s) skipped</span>
-                )}
+                <div className="flex flex-wrap gap-2 text-[11px] text-amber-700">
+                  {alreadyInDbCount > 0 && <span>{alreadyInDbCount} already in DB (skipped)</span>}
+                  {duplicateInSheetCount > 0 && <span>{duplicateInSheetCount} duplicate in sheet</span>}
+                  {skippedCount > 0 && <span>{skippedCount} incomplete skipped</span>}
+                </div>
               </div>
               <div className="max-h-36 overflow-y-auto rounded-lg border border-emerald-200 bg-white divide-y divide-slate-100 text-[11px]">
-                {parsedRows.slice(0, 6).map((r, i) => (
+                {uploadRowsToInsert.slice(0, 6).map((r, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 px-3 py-1.5">
                     <span className="font-semibold text-[#010B1C] truncate">{r.student_name}</span>
                     <span className="text-[#64748B] truncate">{r.college_name}</span>
                     <span className="font-mono text-[#011E39] shrink-0">{r.contact_number}</span>
                   </div>
                 ))}
-                {parsedRows.length > 6 && (
+                {uploadRowsToInsert.length > 6 && (
                   <div className="px-3 py-1.5 text-center text-[#64748B]">
-                    + {parsedRows.length - 6} more row(s)
+                    + {uploadRowsToInsert.length - 6} more row(s)
                   </div>
                 )}
               </div>
@@ -1110,12 +1432,177 @@ export function StudentDataPage() {
             <Button
               variant="accent"
               loading={uploading}
-              disabled={parsedRows.length === 0}
+              disabled={uploadRowsToInsert.length === 0}
               leftIcon={<Upload className="h-4 w-4" />}
               onClick={handleUploadSubmit}
               className="w-full sm:w-auto"
             >
-              Upload {parsedRows.length > 0 ? `${parsedRows.length} Students` : 'Data'}
+              Upload {uploadRowsToInsert.length > 0 ? `${uploadRowsToInsert.length} Students` : 'Data'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Segregate Already-Uploaded Student Leads Modal (Admin / PL) */}
+      <Modal
+        open={segregateOpen}
+        onClose={() => setSegregateOpen(false)}
+        title="Segregate Student Data to Department Members"
+        description="Distribute uploaded student records exclusively (1-to-1) among selected team members so no two people call the same student."
+        size="lg"
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <Label>Sheet / Batch to Segregate</Label>
+              <Select value={segregateBatch} onChange={(e) => setSegregateBatch(e.target.value)}>
+                <option value="all">All Uploaded Sheets / Batches</option>
+                {uniqueBatches.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label>Department Filter</Label>
+              <Select
+                value={segregateDeptFilter}
+                onChange={(e) => {
+                  const dept = e.target.value;
+                  setSegregateDeptFilter(dept);
+                  setSegregateMemberIds(getDefaultMemberIdsForDept(dept));
+                }}
+              >
+                <option value="all">All Departments</option>
+                {availableDepartments.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs">
+            <label className="flex items-center gap-2 cursor-pointer text-[#010B1C] font-medium">
+              <input
+                type="checkbox"
+                checked={segregateOnlyUnassigned}
+                onChange={(e) => setSegregateOnlyUnassigned(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-[#011E39]"
+              />
+              <span>Only segregate unassigned (Shared Pool) records</span>
+            </label>
+            {!segregateOnlyUnassigned && (
+              <label className="flex items-center gap-2 cursor-pointer text-[#64748B]">
+                <input
+                  type="checkbox"
+                  checked={segregateKeepCalled}
+                  onChange={(e) => setSegregateKeepCalled(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-[#011E39]"
+                />
+                <span>Keep already-called students with their current owner (re-split only uncalled leads)</span>
+              </label>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <Label className="mb-0">Choose Individual Recipients ({segregateMemberIds.length} selected)</Label>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSegregateMemberIds(
+                      activeStaff
+                        .filter(
+                          (p) => segregateDeptFilter === 'all' || (p.department || 'Marketing') === segregateDeptFilter
+                        )
+                        .map((p) => p.id)
+                    )
+                  }
+                  className="rounded-md border border-slate-200 bg-white px-2 py-1 font-medium text-[#011E39] hover:bg-slate-50 cursor-pointer"
+                >
+                  Select All in Dept
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSegregateMemberIds(getDefaultMemberIdsForDept(segregateDeptFilter))}
+                  className="rounded-md border border-slate-200 bg-white px-2 py-1 font-medium text-[#011E39] hover:bg-slate-50 cursor-pointer"
+                >
+                  Only Members
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSegregateMemberIds([])}
+                  className="rounded-md border border-slate-200 bg-white px-2 py-1 font-medium text-[#64748B] hover:bg-slate-50 cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+              {activeStaff
+                .filter((p) => segregateDeptFilter === 'all' || (p.department || 'Marketing') === segregateDeptFilter)
+                .map((m, idx) => {
+                  const checked = segregateMemberIds.includes(m.id);
+                  const selectedIdx = segregateMemberIds.indexOf(m.id);
+                  const willReceive =
+                    checked && segregateMemberIds.length > 0
+                      ? Math.floor(segregateCandidateLeads.length / segregateMemberIds.length) +
+                        (selectedIdx < segregateCandidateLeads.length % segregateMemberIds.length ? 1 : 0)
+                      : 0;
+                  const existingAssigned = data.studentLeads.filter((l) => l.assigned_to === m.id).length;
+                  return (
+                    <label
+                      key={m.id || idx}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer transition-colors ${
+                        checked ? 'border-[#011E39] bg-[#011E39]/5' : 'border-slate-200 bg-white text-[#64748B]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleSelectionId(segregateMemberIds, setSegregateMemberIds, m.id)}
+                          className="h-4 w-4 rounded border-slate-300 text-[#011E39]"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-[#010B1C]">{m.full_name}</p>
+                          <p className="truncate text-[10px] text-[#64748B]">
+                            {m.department || 'Marketing'} • {existingAssigned} currently held
+                          </p>
+                        </div>
+                      </div>
+                      {checked && willReceive > 0 && (
+                        <Badge tone="warning">+{willReceive}</Badge>
+                      )}
+                    </label>
+                  );
+                })}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#FCA622]/45 bg-[#FCA622]/10 p-3 text-xs text-[#011E39]">
+            <strong>{segregateCandidateLeads.length}</strong> student record(s) matched → will be split exclusively
+            among <strong>{segregateMemberIds.length}</strong> selected person(s) with <strong>zero overlap</strong>.
+          </div>
+
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-100">
+            <Button variant="outline" onClick={() => setSegregateOpen(false)} className="w-full sm:w-auto">
+              Cancel
+            </Button>
+            <Button
+              variant="accent"
+              loading={segregating}
+              disabled={segregateCandidateLeads.length === 0 || segregateMemberIds.length === 0}
+              leftIcon={<Shuffle className="h-4 w-4" />}
+              onClick={handleSegregateExisting}
+              className="w-full sm:w-auto"
+            >
+              Segregate {segregateCandidateLeads.length} Records
             </Button>
           </div>
         </div>
