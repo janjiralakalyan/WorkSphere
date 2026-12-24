@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { isSupabaseConfigured, supabase } from '@/integrations/supabase/client';
 import {
@@ -8,6 +9,8 @@ import {
   fetchNotifications,
   fetchWorkspaceBundle,
 } from '@/services/worksphere';
+import type { AppNotification } from '@/types/database';
+import { showBrowserNotification } from '@/utils/browserNotifications';
 
 export function useWorkspaceBundle() {
   const { user, profile } = useAuth();
@@ -36,8 +39,29 @@ export function useNotificationsRealtime() {
           table: 'notifications',
           filter: `user_id=eq.${user.id}`,
         },
-        () => {
+        (payload) => {
           qc.invalidateQueries({ queryKey: ['notifications', user.id] });
+          if (payload.eventType === 'INSERT' && payload.new) {
+            const incoming = payload.new as Partial<AppNotification>;
+            const title = incoming.title || 'New WorkSphere Notification';
+            const body = incoming.message || '';
+            toast.info(title, {
+              description: body,
+              duration: 7000,
+              action: incoming.link
+                ? {
+                    label: 'View',
+                    onClick: () => window.location.assign(incoming.link!),
+                  }
+                : undefined,
+            });
+            showBrowserNotification({
+              title,
+              body,
+              link: incoming.link || '/notifications',
+              tag: incoming.id || `ws-${Date.now()}`,
+            });
+          }
         }
       )
       .subscribe();

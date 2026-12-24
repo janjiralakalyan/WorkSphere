@@ -1,12 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Bell, BookmarkPlus, CheckCheck, Clock, Megaphone } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bell,
+  BellRing,
+  BookmarkPlus,
+  CheckCheck,
+  CheckCircle2,
+  Clock,
+  Mail,
+  Megaphone,
+  MessageCircle,
+  Send,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvalidateWorkspace, useNotifications, useWorkspaceBundle } from '@/hooks/useWorkspaceData';
+import { useMyWorkStatus } from '@/hooks/useWorkReminders';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/services/worksphere';
 import type { AudienceType } from '@/types/database';
+import {
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+  showBrowserNotification,
+  type BrowserNotifPermission,
+} from '@/utils/browserNotifications';
+import {
+  buildFreeMailtoReminderUrl,
+  buildFreeWhatsAppReminderUrl,
+  computeEmployeeWorkStatuses,
+  type EmployeeWorkStatus,
+} from '@/utils/workStatusReminders';
 import { formatDateTimeIST, getTodayIST } from '@/utils/ist';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -17,9 +42,10 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ListSkeleton } from '@/components/ui/LoadingState';
 
 export function NotificationsPage() {
-  const { profile, isManagement } = useAuth();
+  const { profile, settings, isManagement } = useAuth();
   const { data: notifications = [], isLoading, error: notifError } = useNotifications();
   const { data: workspace, isLoading: workspaceLoading, error: workspaceError } = useWorkspaceBundle();
+  const myWorkStatus = useMyWorkStatus();
   const invalidate = useInvalidateWorkspace();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -32,6 +58,11 @@ export function NotificationsPage() {
   const [targetIds, setTargetIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [reminding, setReminding] = useState(false);
+  const [sendingMemberId, setSendingMemberId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'attention' | 'all'>('attention');
+  const [notifPerm, setNotifPerm] = useState<BrowserNotifPermission>(() =>
+    getBrowserNotificationPermission()
+  );
 
   useEffect(() => {
     if (searchParams.get('action') === 'announce' && isManagement) {
@@ -50,6 +81,18 @@ export function NotificationsPage() {
     if (readFilter === 'read') return notifications.filter((n) => n.is_read);
     return notifications;
   }, [notifications, readFilter]);
+
+  const employeeStatuses = useMemo(() => {
+    if (!workspace || !isManagement) return [] as EmployeeWorkStatus[];
+    return computeEmployeeWorkStatuses(workspace, settings);
+  }, [workspace, settings, isManagement]);
+
+  const attentionStatuses = useMemo(
+    () => employeeStatuses.filter((s) => s.needsAttention),
+    [employeeStatuses]
+  );
+
+  const visibleEmployeeStatuses = statusFilter === 'attention' ? attentionStatuses : employeeStatuses;
 
   const missingTodayCount = useMemo(() => {
     if (!workspace || !isManagement) return 0;
@@ -128,6 +171,65 @@ export function NotificationsPage() {
     }
   };
 
+  const sendSingleWorkStatusNotification = async (item: EmployeeWorkStatus) => {
+    setSendingMemberId(item.member.id);
+    try {
+      const { error } = await supabase.from('notifications').insert({
+        user_id: item.member.id,
+        type: item.recommendedType,
+        title: item.recommendedTitle,
+        message: item.recommendedMessage,
+        link: item.recommendedLink,
+      });
+      if (error) throw error;
+      await logActivity('work_status_notification_sent', 'notification', item.member.id, {
+        type: item.recommendedType,
+      });
+      toast.success(`Sent work status & reminder to ${item.member.full_name}`);
+      invalidate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to send notification');
+    } finally {
+      setSendingMemberId(null);
+    }
+  };
+
+  const sendAllPendingWorkStatusNotifications = async () => {
+    if (attentionStatuses.length === 0) {
+      toast.success('Every active employee is completely up to date!');
+      return;
+    }
+    setReminding(true);
+    try {
+      const rows = attentionStatuses.map((item) => ({
+        user_id: item.member.id,
+        type: item.recommendedType,
+        title: item.recommendedTitle,
+        message: item.recommendedMessage,
+        link: item.recommendedLink,
+      }));
+      const { error } = await supabase.from('notifications').insert(rows);
+      if (error) throw error;
+      await logActivity('bulk_work_status_reminders_sent', 'notification', null, { count: rows.length });
+      toast.success(`Sent personalized work status & reminders to ${rows.length} employee(s)!`);
+      invalidate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to send bulk work reminders');
+    } finally {
+      setReminding(false);
+    }
+  };
+
+  const handleEnableBrowserAlerts = async () => {
+    const res = await requestBrowserNotificationPermission();
+    setNotifPerm(res);
+    if (res === 'granted') {
+      toast.success('Free browser notifications enabled!');
+    } else if (res === 'denied') {
+      toast.error('Notifications are blocked in your browser. Allow notifications for this site in browser settings.');
+    }
+  };
+
   const handleSaveAnnouncementTemplate = async () => {
     if (!title.trim() || !message.trim()) {
       toast.error('Enter title and message before saving template');
@@ -197,6 +299,16 @@ export function NotificationsPage() {
               Mark All Read
             </Button>
           )}
+          {isManagement && attentionStatuses.length > 0 && (
+            <Button
+              variant="accent"
+              leftIcon={<Send className="h-4 w-4" />}
+              loading={reminding}
+              onClick={sendAllPendingWorkStatusNotifications}
+            >
+              Notify All Pending Work ({attentionStatuses.length})
+            </Button>
+          )}
           {isManagement && missingTodayCount > 0 && (
             <Button
               variant="outline"
@@ -214,6 +326,239 @@ export function NotificationsPage() {
           )}
         </div>
       </div>
+
+      {/* Free Live Browser & Mobile Push Alert Setup Card */}
+      <Card className="border border-[#FCA622]/45 bg-gradient-to-r from-[#011E39] to-[#182A3A] text-[#FEFEFE]">
+        <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FCA622]/20 text-[#FCA622]">
+              <BellRing className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">
+                Free Real-Time Work Notifications{' '}
+                {notifPerm === 'granted' ? (
+                  <span className="ml-1 inline-flex items-center rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                    Active
+                  </span>
+                ) : notifPerm === 'denied' ? (
+                  <span className="ml-1 inline-flex items-center rounded-full bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-200">
+                    Browser Blocked
+                  </span>
+                ) : (
+                  <span className="ml-1 inline-flex items-center rounded-full bg-[#FCA622]/20 px-2 py-0.5 text-[10px] font-bold text-[#FDDE81]">
+                    In-App Only
+                  </span>
+                )}
+              </p>
+              <p className="text-xs text-slate-300">
+                100% free live alerts for work status updates, target approvals, student lead assignments, overdue tasks &amp; daily report reminders.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            {notifPerm === 'granted' ? (
+              <Button
+                size="xs"
+                variant="accent"
+                onClick={() => {
+                  showBrowserNotification({
+                    title: 'WorkSphere Test Alert',
+                    body: 'Free desktop & mobile browser notifications are working cleanly!',
+                    link: '/notifications',
+                    tag: 'worksphere-test',
+                  });
+                  toast.success('Test notification triggered!');
+                }}
+              >
+                Send Test Alert
+              </Button>
+            ) : notifPerm !== 'unsupported' ? (
+              <Button size="xs" variant="accent" onClick={handleEnableBrowserAlerts}>
+                Enable Browser Alerts
+              </Button>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Member Personal Work Status & Live Reminders */}
+      {!isManagement && myWorkStatus && (
+        <Card className="border-[#FCA622]/50 bg-[#FCA622]/[0.06]">
+          <CardHeader className="pb-2">
+            <div className="flex items-center gap-2">
+              {myWorkStatus.needsAttention ? (
+                <AlertTriangle className="h-4 w-4 text-[#E9982F]" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 text-[#16A36A]" />
+              )}
+              <CardTitle className="text-base">My Today&apos;s Work Status &amp; Reminders</CardTitle>
+            </div>
+            <Badge tone={myWorkStatus.needsAttention ? 'warning' : 'success'}>
+              {myWorkStatus.needsAttention ? 'Action Needed' : 'All Clear'}
+            </Badge>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                <p className="text-[11px] text-[#64748B]">Daily Report</p>
+                <p
+                  className={`mt-0.5 font-bold ${
+                    myWorkStatus.todayReportSubmitted ? 'text-[#16A36A]' : 'text-[#E9982F]'
+                  }`}
+                >
+                  {myWorkStatus.todayReportSubmitted ? `Submitted (${myWorkStatus.todayReportStatus})` : 'Pending Today'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                <p className="text-[11px] text-[#64748B]">Registration Target</p>
+                <p className="mt-0.5 font-bold text-[#011E39]">
+                  {myWorkStatus.targetCount > 0
+                    ? `${myWorkStatus.approvedRegs}/${myWorkStatus.targetCount} (${myWorkStatus.remainingTarget} left)`
+                    : 'Not Assigned'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                <p className="text-[11px] text-[#64748B]">Student Calls</p>
+                <p className="mt-0.5 font-bold text-[#011E39]">
+                  {myWorkStatus.pendingCalls} pending
+                  {myWorkStatus.dueCallbacks > 0 ? ` • ${myWorkStatus.dueCallbacks} due` : ''}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                <p className="text-[11px] text-[#64748B]">Open Tasks</p>
+                <p
+                  className={`mt-0.5 font-bold ${
+                    myWorkStatus.overdueTasks > 0 ? 'text-[#EF4444]' : 'text-[#011E39]'
+                  }`}
+                >
+                  {myWorkStatus.openTasks} open
+                  {myWorkStatus.overdueTasks > 0 ? ` (${myWorkStatus.overdueTasks} overdue)` : ''}
+                </p>
+              </div>
+            </div>
+
+            {myWorkStatus.priorityIssues.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 border border-slate-200 text-xs">
+                <span className="text-[#011E39]">{myWorkStatus.priorityIssues.join(' • ')}</span>
+                <Button size="xs" variant="accent" onClick={() => navigate(myWorkStatus.recommendedLink)}>
+                  Go to Work
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Management: Employee Work Status & Free Reminder Center */}
+      {isManagement && employeeStatuses.length > 0 && (
+        <Card>
+          <CardHeader className="flex-col sm:flex-row sm:items-center gap-3">
+            <div>
+              <CardTitle>Employee Work Status &amp; Free Reminders ({employeeStatuses.length})</CardTitle>
+              <p className="text-xs text-[#64748B] mt-0.5">
+                Send instant free WorkSphere alerts, free WhatsApp reminders, or email updates based on live work status.
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setStatusFilter('attention')}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                  statusFilter === 'attention'
+                    ? 'bg-[#011E39] text-[#FEFEFE]'
+                    : 'bg-slate-100 text-[#64748B]'
+                }`}
+              >
+                Needs Reminder ({attentionStatuses.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                  statusFilter === 'all' ? 'bg-[#011E39] text-[#FEFEFE]' : 'bg-slate-100 text-[#64748B]'
+                }`}
+              >
+                All Members ({employeeStatuses.length})
+              </button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {visibleEmployeeStatuses.length === 0 ? (
+              <p className="text-xs text-[#64748B] py-2">
+                All active employees are up to date on reports, calls, and tasks.
+              </p>
+            ) : (
+              visibleEmployeeStatuses.map((item) => (
+                <div
+                  key={item.member.id}
+                  className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5"
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-[#010B1C]">{item.member.full_name}</span>
+                      {item.member.employee_id && <Badge>{item.member.employee_id}</Badge>}
+                      <Badge tone={item.todayReportSubmitted ? 'success' : 'warning'}>
+                        {item.todayReportSubmitted ? 'Report Done' : 'Report Missing'}
+                      </Badge>
+                      {item.overdueTasks > 0 && <Badge tone="danger">{item.overdueTasks} Overdue Task</Badge>}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B]">
+                      <span>
+                        Target:{' '}
+                        <strong className="text-[#011E39]">
+                          {item.targetCount > 0 ? `${item.approvedRegs}/${item.targetCount} (${item.remainingTarget} left)` : 'None'}
+                        </strong>
+                      </span>
+                      <span>
+                        Calls Pending: <strong className="text-[#011E39]">{item.pendingCalls}</strong>
+                        {item.dueCallbacks > 0 ? ` (${item.dueCallbacks} callbacks due)` : ''}
+                      </span>
+                      <span>
+                        Tasks Open: <strong className="text-[#011E39]">{item.openTasks}</strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Button
+                      size="xs"
+                      variant="primary"
+                      loading={sendingMemberId === item.member.id}
+                      leftIcon={<Bell className="h-3.5 w-3.5 text-[#FCA622]" />}
+                      onClick={() => sendSingleWorkStatusNotification(item)}
+                    >
+                      Notify Status
+                    </Button>
+                    {item.member.phone && (
+                      <a
+                        href={buildFreeWhatsAppReminderUrl(item.member.phone, item.recommendedMessage)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        WhatsApp
+                      </a>
+                    )}
+                    <a
+                      href={buildFreeMailtoReminderUrl(
+                        item.member.email,
+                        `[WorkSphere] ${item.recommendedTitle}`,
+                        item.recommendedMessage
+                      )}
+                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#011E39] hover:bg-slate-50"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      Email
+                    </a>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {(notifError || workspaceError) && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">

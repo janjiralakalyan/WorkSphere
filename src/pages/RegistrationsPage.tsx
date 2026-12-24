@@ -194,6 +194,18 @@ export function RegistrationsPage() {
       toast.error(error.message);
       return;
     }
+    if (reg.member_id) {
+      await supabase.from('notifications').insert({
+        user_id: reg.member_id,
+        type: 'target_updated',
+        title: nextStatus === 'verified' ? 'Registration Approved — Target Updated' : `Registration ${nextStatus}`,
+        message:
+          nextStatus === 'verified'
+            ? `Admin approved student registration for ${reg.student_name}. Your remaining target count has been reduced by 1.`
+            : `Registration for ${reg.student_name} was marked as ${nextStatus}.`,
+        link: '/',
+      });
+    }
     toast.success(`Registration ${nextStatus}`);
     invalidate();
   };
@@ -211,6 +223,17 @@ export function RegistrationsPage() {
     if (error) {
       toast.error(error.message);
       return;
+    }
+    if (cnt.member_id) {
+      await supabase.from('notifications').insert({
+        user_id: cnt.member_id,
+        type: 'target_updated',
+        title: approved ? 'Daily Count Approved — Target Updated' : 'Daily Registration Count Rejected',
+        message: approved
+          ? `Admin approved ${cnt.reported_count} registration(s) from ${cnt.report_date}. Your remaining target count has been reduced accordingly.`
+          : `Your daily registration count (${cnt.reported_count}) for ${cnt.report_date} was rejected.`,
+        link: '/',
+      });
     }
     toast.success(approved ? 'Count verified & approved — target updated' : 'Count rejected');
     invalidate();
@@ -395,7 +418,8 @@ export function RegistrationsPage() {
     setVerifyingAll(true);
     try {
       if (tab === 'individual') {
-        const pendingIds = visibleRegistrations.filter((r) => r.status === 'pending').map((r) => r.id);
+        const pendingRegs = visibleRegistrations.filter((r) => r.status === 'pending');
+        const pendingIds = pendingRegs.map((r) => r.id);
         if (pendingIds.length === 0) return;
         for (let i = 0; i < pendingIds.length; i += 200) {
           const chunk = pendingIds.slice(i, i + 200);
@@ -408,6 +432,21 @@ export function RegistrationsPage() {
             })
             .in('id', chunk);
           if (error) throw error;
+        }
+        const byMember = new Map<string, number>();
+        pendingRegs.forEach((r) => {
+          if (r.member_id) byMember.set(r.member_id, (byMember.get(r.member_id) || 0) + 1);
+        });
+        if (byMember.size > 0) {
+          await supabase.from('notifications').insert(
+            Array.from(byMember.entries()).map(([user_id, count]) => ({
+              user_id,
+              type: 'target_updated' as const,
+              title: `${count} Registration(s) Approved`,
+              message: `Admin verified ${count} student registration(s). Your remaining registration target has been reduced by ${count}.`,
+              link: '/',
+            }))
+          );
         }
         await logActivity('registrations_bulk_verified', 'registration', null, { count: pendingIds.length });
         toast.success(`Verified ${pendingIds.length} registration(s) — deducted from member targets!`);
@@ -425,6 +464,21 @@ export function RegistrationsPage() {
             })
             .eq('id', cnt.id);
           if (error) throw error;
+        }
+        const byMember = new Map<string, number>();
+        pendingCounts.forEach((c) => {
+          if (c.member_id) byMember.set(c.member_id, (byMember.get(c.member_id) || 0) + c.reported_count);
+        });
+        if (byMember.size > 0) {
+          await supabase.from('notifications').insert(
+            Array.from(byMember.entries()).map(([user_id, count]) => ({
+              user_id,
+              type: 'target_updated' as const,
+              title: `${count} Registration(s) Approved`,
+              message: `Admin approved ${count} bulk registration count(s). Your remaining registration target has been reduced by ${count}.`,
+              link: '/',
+            }))
+          );
         }
         await logActivity('registration_counts_bulk_approved', 'registration_count', null, {
           count: pendingCounts.length,

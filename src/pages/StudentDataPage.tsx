@@ -646,6 +646,24 @@ export function StudentDataPage() {
         member_count: assignMode === 'segregate' ? uploadMemberIds.length : assignMode === 'single' ? 1 : 0,
       });
 
+      const assignedTotals = new Map<string, number>();
+      rowsToInsert.forEach((row) => {
+        if (row.assigned_to) {
+          assignedTotals.set(row.assigned_to, (assignedTotals.get(row.assigned_to) || 0) + 1);
+        }
+      });
+      if (assignedTotals.size > 0) {
+        await supabase.from('notifications').insert(
+          Array.from(assignedTotals.entries()).map(([user_id, count]) => ({
+            user_id,
+            type: 'task_assigned' as const,
+            title: `${count} Student Call Lead(s) Assigned`,
+            message: `${count} student contact(s) from "${effectiveBatch}" were assigned exclusively to you. Start calling or WhatsApp outreach now.`,
+            link: '/student-data',
+          }))
+        );
+      }
+
       toast.success(
         assignMode === 'segregate'
           ? `Uploaded & segregated ${rowsToInsert.length} unique students exclusively across ${uploadMemberIds.length} member(s) — zero overlap!`
@@ -704,6 +722,18 @@ export function StudentDataPage() {
         member_count: segregateMemberIds.length,
         only_unassigned: segregateOnlyUnassigned,
       });
+
+      if (groupedByMember.size > 0) {
+        await supabase.from('notifications').insert(
+          Array.from(groupedByMember.entries()).map(([user_id, ids]) => ({
+            user_id,
+            type: 'task_assigned' as const,
+            title: `${ids.length} Student Call Lead(s) Assigned`,
+            message: `${ids.length} exclusive student contact(s) have been segregated to your calling list. Tap to view & start calling.`,
+            link: '/student-data',
+          }))
+        );
+      }
 
       toast.success(
         `Segregated ${segregateCandidateLeads.length} student record(s) exclusively across ${segregateMemberIds.length} member(s) — no double calls!`

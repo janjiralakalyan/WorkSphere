@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Bell,
+  BellRing,
   CalendarRange,
   CheckSquare,
   ClipboardCheck,
@@ -23,8 +24,15 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotifications, useNotificationsRealtime } from '@/hooks/useWorkspaceData';
+import { useAutoWorkReminders } from '@/hooks/useWorkReminders';
+import {
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+  type BrowserNotifPermission,
+} from '@/utils/browserNotifications';
 import {
   APP_NAME,
   FOOTER_ATTRIBUTION,
@@ -60,10 +68,14 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 export function AppLayout() {
   const { profile, isManagement, signOut } = useAuth();
   useNotificationsRealtime();
+  useAutoWorkReminders();
   const { data: notifications = [] } = useNotifications();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [notifPerm, setNotifPerm] = useState<BrowserNotifPermission>(() =>
+    getBrowserNotificationPermission()
+  );
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -286,6 +298,26 @@ export function AppLayout() {
                 <Plus className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Create Event</span>
                 <span className="sm:hidden">Event</span>
+              </button>
+            )}
+
+            {notifPerm === 'default' && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await requestBrowserNotificationPermission();
+                  setNotifPerm(res);
+                  if (res === 'granted') {
+                    toast.success('Free live browser notifications enabled!');
+                  } else if (res === 'denied') {
+                    toast.error('Browser notifications blocked — enable them in browser site settings.');
+                  }
+                }}
+                title="Enable Free Browser & Mobile Work Alerts"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#FCA622]/45 bg-[#FCA622]/12 px-2.5 py-1.5 text-xs font-semibold text-[#011E39] hover:bg-[#FCA622]/22 transition-colors cursor-pointer"
+              >
+                <BellRing className="h-3.5 w-3.5 text-[#E9982F]" />
+                <span>Enable Alerts</span>
               </button>
             )}
 
