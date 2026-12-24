@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import * as XLSX from 'xlsx';
-import { CheckCircle2, Download, FileSpreadsheet, Plus, Upload, UserPlus, XCircle } from 'lucide-react';
+import { CheckCircle2, Download, FileSpreadsheet, Plus, Trash2, Upload, UserPlus, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvalidateWorkspace, useWorkspaceBundle } from '@/hooks/useWorkspaceData';
@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, getStatusBadgeTone } from '@/components/ui/Badge';
 import { Input, Label, Select } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TableSkeleton } from '@/components/ui/LoadingState';
 
@@ -63,6 +64,13 @@ export function RegistrationsPage() {
   const [uploading, setUploading] = useState(false);
   const [verifyingAll, setVerifyingAll] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [selectedRegIds, setSelectedRegIds] = useState<string[]>([]);
+  const [selectedCountIds, setSelectedCountIds] = useState<string[]>([]);
+  const [bulkDeleteState, setBulkDeleteState] = useState<{
+    mode: 'individual' | 'daily_counts';
+    ids: string[];
+  } | null>(null);
+  const [deletingBulk, setDeletingBulk] = useState(false);
 
   const studentForm = useForm<z.infer<typeof studentSchema>>({
     resolver: zodResolver(studentSchema),
@@ -431,9 +439,90 @@ export function RegistrationsPage() {
     }
   };
 
+  const activeVisibleIds =
+    tab === 'individual' ? visibleRegistrations.map((r) => r.id) : visibleCounts.map((c) => c.id);
+  const currentSelectedIds = tab === 'individual' ? selectedRegIds : selectedCountIds;
+  const visibleSelectedIds = activeVisibleIds.filter((id) => currentSelectedIds.includes(id));
+  const allCurrentSelected =
+    activeVisibleIds.length > 0 && visibleSelectedIds.length === activeVisibleIds.length;
+
+  const toggleSelectItem = (id: string) => {
+    if (tab === 'individual') {
+      setSelectedRegIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    } else {
+      setSelectedCountIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    }
+  };
+
+  const toggleSelectAllCurrent = () => {
+    const visibleSet = new Set(activeVisibleIds);
+    if (tab === 'individual') {
+      setSelectedRegIds((prev) =>
+        allCurrentSelected
+          ? prev.filter((id) => !visibleSet.has(id))
+          : Array.from(new Set([...prev, ...activeVisibleIds]))
+      );
+    } else {
+      setSelectedCountIds((prev) =>
+        allCurrentSelected
+          ? prev.filter((id) => !visibleSet.has(id))
+          : Array.from(new Set([...prev, ...activeVisibleIds]))
+      );
+    }
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (!bulkDeleteState || bulkDeleteState.ids.length === 0) return;
+    setDeletingBulk(true);
+    try {
+      const table = bulkDeleteState.mode === 'individual' ? 'registrations' : 'registration_counts';
+      for (let i = 0; i < bulkDeleteState.ids.length; i += 200) {
+        const chunk = bulkDeleteState.ids.slice(i, i + 200);
+        const { error } = await supabase.from(table).delete().in('id', chunk);
+        if (error) throw error;
+      }
+      await logActivity(
+        bulkDeleteState.mode === 'individual' ? 'registrations_bulk_deleted' : 'registration_counts_bulk_deleted',
+        table,
+        null,
+        { count: bulkDeleteState.ids.length }
+      );
+      const deletedSet = new Set(bulkDeleteState.ids);
+      if (bulkDeleteState.mode === 'individual') {
+        setSelectedRegIds((prev) => prev.filter((id) => !deletedSet.has(id)));
+      } else {
+        setSelectedCountIds((prev) => prev.filter((id) => !deletedSet.has(id)));
+      }
+      toast.success(`Deleted ${bulkDeleteState.ids.length} record(s)`);
+      setBulkDeleteState(null);
+      invalidate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete selected records');
+    } finally {
+      setDeletingBulk(false);
+    }
+  };
+
   if (isLoading || !data) return <TableSkeleton rows={6} />;
 
   const individualCols: ColumnDef<Registration>[] = [
+    ...(isManagement
+      ? [
+          {
+            key: 'select',
+            header: 'Select',
+            render: (r: Registration) => (
+              <input
+                type="checkbox"
+                aria-label={`Select ${r.student_name}`}
+                checked={selectedRegIds.includes(r.id)}
+                onChange={() => toggleSelectItem(r.id)}
+                className="h-4 w-4 rounded border-slate-300 text-[#011E39] cursor-pointer"
+              />
+            ),
+          },
+        ]
+      : []),
     {
       key: 'student',
       header: 'Student',
@@ -519,6 +608,14 @@ export function RegistrationsPage() {
                     <XCircle className="h-4 w-4" />
                   </button>
                 )}
+                <button
+                  type="button"
+                  title="Delete registration"
+                  onClick={() => setBulkDeleteState({ mode: 'individual', ids: [r.id] })}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-[#EF4444] cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </div>
             ),
           },
@@ -527,6 +624,23 @@ export function RegistrationsPage() {
   ];
 
   const countCols: ColumnDef<RegistrationCount>[] = [
+    ...(isManagement
+      ? [
+          {
+            key: 'select',
+            header: 'Select',
+            render: (c: RegistrationCount) => (
+              <input
+                type="checkbox"
+                aria-label={`Select count log ${c.id}`}
+                checked={selectedCountIds.includes(c.id)}
+                onChange={() => toggleSelectItem(c.id)}
+                className="h-4 w-4 rounded border-slate-300 text-[#011E39] cursor-pointer"
+              />
+            ),
+          },
+        ]
+      : []),
     {
       key: 'date',
       header: 'Date',
@@ -592,6 +706,14 @@ export function RegistrationsPage() {
                 <Button size="xs" variant="outline" onClick={() => approveCount(c, false)}>
                   Reject
                 </Button>
+                <button
+                  type="button"
+                  title="Delete count log"
+                  onClick={() => setBulkDeleteState({ mode: 'daily_counts', ids: [c.id] })}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-[#EF4444] cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </div>
             ),
           },
@@ -701,6 +823,69 @@ export function RegistrationsPage() {
         </CardContent>
       </Card>
 
+      {/* Management Multi-Select & Select-All Delete Toolbar */}
+      {isManagement && activeVisibleIds.length > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <label className="inline-flex items-center gap-2 font-semibold text-[#010B1C] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={allCurrentSelected}
+                onChange={toggleSelectAllCurrent}
+                className="h-4 w-4 rounded border-slate-300 text-[#011E39] cursor-pointer"
+              />
+              <span>
+                {allCurrentSelected
+                  ? `All ${activeVisibleIds.length} Selected`
+                  : `Select All (${activeVisibleIds.length})`}
+              </span>
+            </label>
+
+            {visibleSelectedIds.length > 0 && (
+              <>
+                <Badge tone="primary">{visibleSelectedIds.length} selected</Badge>
+                <button
+                  type="button"
+                  onClick={() => (tab === 'individual' ? setSelectedRegIds([]) : setSelectedCountIds([]))}
+                  className="text-xs font-medium text-[#64748B] hover:text-[#010B1C] cursor-pointer"
+                >
+                  Clear selection
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {visibleSelectedIds.length > 0 && (
+              <Button
+                size="xs"
+                variant="danger"
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                onClick={() => setBulkDeleteState({ mode: tab, ids: visibleSelectedIds })}
+              >
+                Delete Selected ({visibleSelectedIds.length})
+              </Button>
+            )}
+            <Button
+              size="xs"
+              variant="outline"
+              className="border-red-200 text-[#EF4444] hover:bg-red-50 hover:text-[#DC2626]"
+              leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+              onClick={() => {
+                if (tab === 'individual') {
+                  setSelectedRegIds(activeVisibleIds);
+                } else {
+                  setSelectedCountIds(activeVisibleIds);
+                }
+                setBulkDeleteState({ mode: tab, ids: activeVisibleIds });
+              }}
+            >
+              Select All &amp; Delete ({activeVisibleIds.length})
+            </Button>
+          </div>
+        </div>
+      )}
+
       {tab === 'individual' ? (
         <DataTable
           data={visibleRegistrations}
@@ -715,12 +900,24 @@ export function RegistrationsPage() {
           mobileRender={(r) => {
             const eventName = data.events.find((e) => e.id === r.event_id)?.name || 'Program';
             const memberName = data.profiles.find((p) => p.id === r.member_id)?.full_name || 'Member';
+            const isSelected = selectedRegIds.includes(r.id);
             return (
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#172033]">{r.student_name}</p>
-                    <p className="truncate text-xs text-[#64748B]">{r.student_email}</p>
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    {isManagement && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${r.student_name}`}
+                        checked={isSelected}
+                        onChange={() => toggleSelectItem(r.id)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#011E39] cursor-pointer shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#172033]">{r.student_name}</p>
+                      <p className="truncate text-xs text-[#64748B]">{r.student_email}</p>
+                    </div>
                   </div>
                   <Badge tone={getStatusBadgeTone(r.status)} dot>
                     {r.status}
@@ -745,6 +942,15 @@ export function RegistrationsPage() {
                         Reject
                       </Button>
                     )}
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="ml-auto text-[#EF4444] hover:bg-red-50"
+                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                      onClick={() => setBulkDeleteState({ mode: 'individual', ids: [r.id] })}
+                    >
+                      Delete
+                    </Button>
                   </div>
                 )}
               </div>
@@ -767,14 +973,26 @@ export function RegistrationsPage() {
           mobileRender={(c) => {
             const eventName = data.events.find((e) => e.id === c.event_id)?.name || 'Program';
             const memberName = data.profiles.find((p) => p.id === c.member_id)?.full_name || 'Member';
+            const isSelected = selectedCountIds.includes(c.id);
             return (
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#172033]">{memberName}</p>
-                    <p className="truncate text-xs text-[#64748B]">
-                      {eventName} • {formatDateIST(c.report_date)}
-                    </p>
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    {isManagement && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select count log ${c.id}`}
+                        checked={isSelected}
+                        onChange={() => toggleSelectItem(c.id)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#011E39] cursor-pointer shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#172033]">{memberName}</p>
+                      <p className="truncate text-xs text-[#64748B]">
+                        {eventName} • {formatDateIST(c.report_date)}
+                      </p>
+                    </div>
                   </div>
                   <Badge tone={getStatusBadgeTone(c.approval_status)} dot>
                     {c.approval_status}
@@ -791,6 +1009,15 @@ export function RegistrationsPage() {
                     </Button>
                     <Button size="xs" variant="outline" onClick={() => approveCount(c, false)}>
                       Reject
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="ml-auto text-[#EF4444] hover:bg-red-50"
+                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                      onClick={() => setBulkDeleteState({ mode: 'daily_counts', ids: [c.id] })}
+                    >
+                      Delete
                     </Button>
                   </div>
                 )}
@@ -1051,6 +1278,20 @@ export function RegistrationsPage() {
           </div>
         </div>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(bulkDeleteState && bulkDeleteState.ids.length > 0)}
+        onClose={() => setBulkDeleteState(null)}
+        onConfirm={handleConfirmBulkDelete}
+        loading={deletingBulk}
+        title={`Delete ${bulkDeleteState?.ids.length || 0} ${
+          bulkDeleteState?.mode === 'individual' ? 'Registration(s)' : 'Daily Count Log(s)'
+        }`}
+        description={`Permanently remove ${bulkDeleteState?.ids.length || 0} selected ${
+          bulkDeleteState?.mode === 'individual' ? 'student registration record(s)' : 'daily count log(s)'
+        }? This action cannot be undone.`}
+        confirmLabel={`Delete ${bulkDeleteState?.ids.length || 0} Record(s)`}
+      />
     </div>
   );
 }

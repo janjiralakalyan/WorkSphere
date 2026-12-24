@@ -161,9 +161,12 @@ export function StudentDataPage() {
   const [detailNote, setDetailNote] = useState('');
   const [savingDetail, setSavingDetail] = useState(false);
 
-  // Delete confirmation
+  // Delete confirmation & Multi-select bulk deletion (Admin / PL)
   const [deleteTarget, setDeleteTarget] = useState<StudentLead | null>(null);
   const [deleteBatchName, setDeleteBatchName] = useState<string | null>(null);
+  const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
+  const [bulkDeleteIds, setBulkDeleteIds] = useState<string[] | null>(null);
+  const [deletingMultiple, setDeletingMultiple] = useState(false);
 
   const today = getTodayIST();
 
@@ -381,6 +384,26 @@ export function StudentDataPage() {
     ? parsedRows.filter((r) => !existingPhoneSet.has(phoneCanonicalKey(r.contact_number)))
     : parsedRows;
   const alreadyInDbCount = parsedRows.length - uploadRowsToInsert.length;
+
+  const selectedVisibleLeadIds = filteredLeads
+    .filter((l) => selectedLeadIds.includes(l.id))
+    .map((l) => l.id);
+  const allFilteredLeadsSelected =
+    filteredLeads.length > 0 && selectedVisibleLeadIds.length === filteredLeads.length;
+
+  const toggleSelectLead = (id: string) => {
+    setSelectedLeadIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleSelectAllFiltered = () => {
+    const visibleIds = filteredLeads.map((l) => l.id);
+    if (allFilteredLeadsSelected) {
+      const visibleSet = new Set(visibleIds);
+      setSelectedLeadIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+    } else {
+      setSelectedLeadIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
 
   const openLeadDetail = (lead: StudentLead) => {
     setSelectedLeadId(lead.id);
@@ -753,6 +776,33 @@ export function StudentDataPage() {
     invalidate();
   };
 
+  const handleConfirmBulkDelete = async () => {
+    if (!bulkDeleteIds || bulkDeleteIds.length === 0) return;
+    setDeletingMultiple(true);
+    try {
+      for (let i = 0; i < bulkDeleteIds.length; i += 200) {
+        const chunk = bulkDeleteIds.slice(i, i + 200);
+        const { error } = await supabase.from('student_leads').delete().in('id', chunk);
+        if (error) throw error;
+      }
+      await logActivity('student_leads_bulk_deleted', 'student_leads', null, {
+        count: bulkDeleteIds.length,
+      });
+      const deletedSet = new Set(bulkDeleteIds);
+      setSelectedLeadIds((prev) => prev.filter((id) => !deletedSet.has(id)));
+      if (selectedLeadId && deletedSet.has(selectedLeadId)) {
+        setSelectedLeadId(null);
+      }
+      toast.success(`Deleted ${bulkDeleteIds.length} student record(s)`);
+      setBulkDeleteIds(null);
+      invalidate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete selected records');
+    } finally {
+      setDeletingMultiple(false);
+    }
+  };
+
   const handleExportTraction = () => {
     const rows = filteredLeads.map((l) => ({
       Batch: l.batch_name,
@@ -1038,72 +1088,153 @@ export function StudentDataPage() {
         />
       ) : (
         <div className="space-y-2.5">
+          {/* Management Multi-Select & Select-All Delete Toolbar */}
+          {isManagement && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <label className="inline-flex items-center gap-2 font-semibold text-[#010B1C] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={allFilteredLeadsSelected}
+                    onChange={toggleSelectAllFiltered}
+                    className="h-4 w-4 rounded border-slate-300 text-[#011E39] cursor-pointer"
+                  />
+                  <span>
+                    {allFilteredLeadsSelected
+                      ? `All ${filteredLeads.length} Selected`
+                      : `Select All (${filteredLeads.length})`}
+                  </span>
+                </label>
+
+                {selectedVisibleLeadIds.length > 0 && (
+                  <>
+                    <Badge tone="primary">{selectedVisibleLeadIds.length} selected</Badge>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLeadIds([])}
+                      className="text-xs font-medium text-[#64748B] hover:text-[#010B1C] cursor-pointer"
+                    >
+                      Clear selection
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedVisibleLeadIds.length > 0 && (
+                  <Button
+                    size="xs"
+                    variant="danger"
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                    onClick={() => setBulkDeleteIds(selectedVisibleLeadIds)}
+                  >
+                    Delete Selected ({selectedVisibleLeadIds.length})
+                  </Button>
+                )}
+                <Button
+                  size="xs"
+                  variant="outline"
+                  className="border-red-200 text-[#EF4444] hover:bg-red-50 hover:text-[#DC2626]"
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                  onClick={() => {
+                    const allIds = filteredLeads.map((l) => l.id);
+                    setSelectedLeadIds(allIds);
+                    setBulkDeleteIds(allIds);
+                  }}
+                >
+                  Select All &amp; Delete ({filteredLeads.length})
+                </Button>
+              </div>
+            </div>
+          )}
+
           {filteredLeads.map((lead) => {
             const linkedEvent = lead.event_id ? data.events.find((e) => e.id === lead.event_id) : null;
             const assignedUser = lead.assigned_to ? data.profiles.find((p) => p.id === lead.assigned_to) : null;
             const lastCaller = lead.last_called_by ? data.profiles.find((p) => p.id === lead.last_called_by) : null;
             const telHref = formatTelHref(lead.contact_number);
             const waHref = buildWhatsAppUrl(lead, linkedEvent?.name);
+            const isSelected = selectedLeadIds.includes(lead.id);
 
             return (
               <Card
                 key={lead.id}
                 onClick={() => openLeadDetail(lead)}
-                className="cursor-pointer hover:border-[#E9982F]/60 hover:shadow-md transition-all active:scale-[0.995]"
+                className={`cursor-pointer transition-all active:scale-[0.995] ${
+                  isSelected
+                    ? 'border-[#011E39] ring-2 ring-[#011E39]/25 bg-[#011E39]/[0.02] shadow-md'
+                    : 'hover:border-[#E9982F]/60 hover:shadow-md'
+                }`}
               >
                 <CardContent className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 py-3.5 sm:py-4">
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm sm:text-base font-bold text-[#010B1C]">{lead.student_name}</span>
-                      <Badge tone={getStatusBadgeTone(lead.call_status)} dot>
-                        {CALL_STATUS_LABELS[lead.call_status]}
-                      </Badge>
-                      <Badge tone="purple">{lead.batch_name}</Badge>
-                      {linkedEvent && <Badge tone="primary">{linkedEvent.name}</Badge>}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#64748B]">
-                      <span className="inline-flex items-center gap-1 font-medium text-[#011E39]">
-                        <Building2 className="h-3.5 w-3.5 text-[#E9982F]" />
-                        {lead.college_name}
-                      </span>
-                      <span className="font-mono font-semibold text-[#010B1C]">{lead.contact_number}</span>
-                      {assignedUser ? (
-                        <span>
-                          Assigned: <strong className="text-[#011E39]">{assignedUser.full_name}</strong>
-                        </span>
-                      ) : (
-                        <span className="font-medium text-[#E9982F]">Unassigned Pool</span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-[#011E39]/8 px-2 py-0.5 font-semibold text-[#011E39]">
-                        <Phone className="h-3 w-3 text-[#E9982F]" />
-                        {lead.call_count} {lead.call_count === 1 ? 'call' : 'calls'}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
-                        <MessageCircle className="h-3 w-3" />
-                        {lead.whatsapp_count} WhatsApp
-                      </span>
-                      {lead.last_called_at && (
-                        <span>
-                          Last: {formatDateTimeIST(lead.last_called_at)}
-                          {lastCaller ? ` by ${lastCaller.full_name.split(' ')[0]}` : ''}
-                        </span>
-                      )}
-                      {lead.next_follow_up_date && (
-                        <span className="font-medium text-[#925400]">
-                          Follow-up: {formatDateIST(lead.next_follow_up_date)}
-                        </span>
-                      )}
-                    </div>
-
-                    {lead.notes && (
-                      <p className="text-xs text-slate-700 bg-[#F4F5F7] rounded-lg px-3 py-1.5 line-clamp-1">
-                        {lead.notes}
-                      </p>
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    {isManagement && (
+                      <div
+                        className="pt-1 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${lead.student_name}`}
+                          checked={isSelected}
+                          onChange={() => toggleSelectLead(lead.id)}
+                          className="h-4 w-4 rounded border-slate-300 text-[#011E39] cursor-pointer"
+                        />
+                      </div>
                     )}
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm sm:text-base font-bold text-[#010B1C]">{lead.student_name}</span>
+                        <Badge tone={getStatusBadgeTone(lead.call_status)} dot>
+                          {CALL_STATUS_LABELS[lead.call_status]}
+                        </Badge>
+                        <Badge tone="purple">{lead.batch_name}</Badge>
+                        {linkedEvent && <Badge tone="primary">{linkedEvent.name}</Badge>}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#64748B]">
+                        <span className="inline-flex items-center gap-1 font-medium text-[#011E39]">
+                          <Building2 className="h-3.5 w-3.5 text-[#E9982F]" />
+                          {lead.college_name}
+                        </span>
+                        <span className="font-mono font-semibold text-[#010B1C]">{lead.contact_number}</span>
+                        {assignedUser ? (
+                          <span>
+                            Assigned: <strong className="text-[#011E39]">{assignedUser.full_name}</strong>
+                          </span>
+                        ) : (
+                          <span className="font-medium text-[#E9982F]">Unassigned Pool</span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[#011E39]/8 px-2 py-0.5 font-semibold text-[#011E39]">
+                          <Phone className="h-3 w-3 text-[#E9982F]" />
+                          {lead.call_count} {lead.call_count === 1 ? 'call' : 'calls'}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+                          <MessageCircle className="h-3 w-3" />
+                          {lead.whatsapp_count} WhatsApp
+                        </span>
+                        {lead.last_called_at && (
+                          <span>
+                            Last: {formatDateTimeIST(lead.last_called_at)}
+                            {lastCaller ? ` by ${lastCaller.full_name.split(' ')[0]}` : ''}
+                          </span>
+                        )}
+                        {lead.next_follow_up_date && (
+                          <span className="font-medium text-[#925400]">
+                            Follow-up: {formatDateIST(lead.next_follow_up_date)}
+                          </span>
+                        )}
+                      </div>
+
+                      {lead.notes && (
+                        <p className="text-xs text-slate-700 bg-[#F4F5F7] rounded-lg px-3 py-1.5 line-clamp-1">
+                          {lead.notes}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   {/* Direct Call + WhatsApp + Details Actions */}
@@ -1834,6 +1965,17 @@ export function StudentDataPage() {
         title="Delete Uploaded Batch"
         description={`Remove all student records in batch "${deleteBatchName}"? This cannot be undone.`}
         confirmLabel="Delete Batch"
+      />
+
+      {/* Confirm Delete Multiple / All Selected Student Records */}
+      <ConfirmDialog
+        open={Boolean(bulkDeleteIds && bulkDeleteIds.length > 0)}
+        onClose={() => setBulkDeleteIds(null)}
+        onConfirm={handleConfirmBulkDelete}
+        loading={deletingMultiple}
+        title={`Delete ${bulkDeleteIds?.length || 0} Student Record(s)`}
+        description={`Permanently remove ${bulkDeleteIds?.length || 0} selected student record(s) from the Student Data Bank? This action cannot be undone.`}
+        confirmLabel={`Delete ${bulkDeleteIds?.length || 0} Record(s)`}
       />
     </div>
   );
